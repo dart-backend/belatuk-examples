@@ -24,6 +24,8 @@ Supports:
 
 ### Database (Postgresql)
 
+PostgreSQL 16 or later is required.
+
 1. Open `psql` terminal and run the following command:
 
     ```sql

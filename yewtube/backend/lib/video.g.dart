@@ -120,6 +120,40 @@ class VideoDecoder extends Converter<Map, Video> {
 class VideoSerializer extends Codec<Video, Map> {
   const VideoSerializer();
 
+  /// The name of the JSON Schema of [Video].
+  static const String schemaName = 'Video';
+
+  /// The JSON Schema of the map that [toMap] writes of [Video], whose
+  /// models are `$ref`s to `#/components/schemas`.
+  static const Map<String, dynamic> jsonSchema = {
+    'type': 'object',
+    'properties': {
+      'id': {
+        'type': ['string', 'null'],
+      },
+      'created_at': {
+        'type': ['string', 'null'],
+        'format': 'date-time',
+      },
+      'updated_at': {
+        'type': ['string', 'null'],
+        'format': 'date-time',
+      },
+      'title': {
+        'type': ['string', 'null'],
+      },
+      'description': {
+        'type': ['string', 'null'],
+      },
+      'file_path': {
+        'type': ['string', 'null'],
+      },
+      'mime_type': {
+        'type': ['string', 'null'],
+      },
+    },
+  };
+
   @override
   VideoEncoder get encoder => const VideoEncoder();
 
@@ -144,6 +178,13 @@ class VideoSerializer extends Codec<Video, Map> {
       filePath: map['file_path'] as String?,
       mimeType: map['mime_type'] as String?,
     );
+  }
+
+  /// Adds the JSON Schema of [Video], and those of the models it
+  /// holds, to [schemas], by name.
+  static void addJsonSchemas(Map<String, Map<String, dynamic>> schemas) {
+    if (schemas.containsKey(schemaName)) return;
+    schemas[schemaName] = jsonSchema;
   }
 
   static Map<String, dynamic> toMap(_Video? model) {

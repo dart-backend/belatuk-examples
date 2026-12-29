@@ -1,5 +1,20 @@
 # Change Log
 
+## 6.1.0
+
+### Breaking changes in 6.1.0
+
+* **Breaking:** Requires PostgreSQL 16 or later, as `angel3_orm_postgres` 10.3 does
+
+### New in 6.1.0
+
+* Requires Dart 3.14 or later, and the latest versions of its packages
+
+### Fixes in 6.1.0
+
+* **Server:** `bin/prod.dart` uses `config/production.yaml` when `ANGEL_ENV` is not set. With `angel3_production` 10.3 it runs in production mode by default, but the configuration was the development one
+* **Server:** `bin/prod.dart` is compiled to a native executable with `dart build cli`, as `dart compile exe` does not support the SQLite library that `angel3_migration_runner` depends on
+
 ## 6.0.0
 
 ### Breaking changes in 6.0.0

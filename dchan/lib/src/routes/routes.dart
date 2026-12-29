@@ -139,7 +139,7 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
           var now = DateTime.now();
           var query = AttachmentQuery();
           query.values
-            ..postId = post.value.idAsInt
+            ..postId = int.parse(post.value.id!)
             ..contentTypeString = attachment.contentType.toString()
             ..filename = attachment.filename ?? 'unknown'
             ..index = i++
@@ -188,7 +188,7 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
       if (post.inReplyTo != -1) {
         comments = [];
       } else {
-        var query = PostQuery()..where!.inReplyTo.equals(post.idAsInt);
+        var query = PostQuery()..where!.inReplyTo.equals(int.parse(post.id!));
         comments = await query.get(executor);
       }
 

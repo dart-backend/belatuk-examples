@@ -386,6 +386,46 @@ class AttachmentDecoder extends Converter<Map, Attachment> {
 class AttachmentSerializer extends Codec<Attachment, Map> {
   const AttachmentSerializer();
 
+  /// The name of the JSON Schema of [Attachment].
+  static const String schemaName = 'Attachment';
+
+  /// The JSON Schema of the map that [toMap] writes of [Attachment], whose
+  /// models are `$ref`s to `#/components/schemas`.
+  static const Map<String, dynamic> jsonSchema = {
+    'type': 'object',
+    'properties': {
+      'id': {
+        'type': ['string', 'null'],
+      },
+      'created_at': {
+        'type': ['string', 'null'],
+        'format': 'date-time',
+      },
+      'updated_at': {
+        'type': ['string', 'null'],
+        'format': 'date-time',
+      },
+      'post_id': {
+        'type': ['integer', 'null'],
+      },
+      'index': {
+        'type': ['integer', 'null'],
+      },
+      'size_in_bytes': {
+        'type': ['integer', 'null'],
+      },
+      'path': {
+        'type': ['string', 'null'],
+      },
+      'filename': {
+        'type': ['string', 'null'],
+      },
+      'content_type_string': {
+        'type': ['string', 'null'],
+      },
+    },
+  };
+
   @override
   AttachmentEncoder get encoder => const AttachmentEncoder();
 
@@ -412,6 +452,13 @@ class AttachmentSerializer extends Codec<Attachment, Map> {
       filename: map['filename'] as String?,
       contentTypeString: map['content_type_string'] as String?,
     );
+  }
+
+  /// Adds the JSON Schema of [Attachment], and those of the models it
+  /// holds, to [schemas], by name.
+  static void addJsonSchemas(Map<String, Map<String, dynamic>> schemas) {
+    if (schemas.containsKey(schemaName)) return;
+    schemas[schemaName] = jsonSchema;
   }
 
   static Map<String, dynamic> toMap(_Attachment? model) {

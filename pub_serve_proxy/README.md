@@ -12,10 +12,10 @@ A reverse proxy application build with `angel3_proxy` package serving contents f
 
 ## For Development
 
-1. In the first terminal, run the proxy server which listen on port 3000.
+1. In the first terminal, run the proxy server which listen on port 3000. It runs in production mode unless `ANGEL_ENV` is set, so set it to `development` (on Windows, with `set ANGEL_ENV=development` first).
 
     ```bash
-    dart bin/main.dart
+    ANGEL_ENV=development dart bin/main.dart
     ```
 
 2. In the second terminal, run the web server which listn on port 8080.
@@ -31,7 +31,6 @@ A reverse proxy application build with `angel3_proxy` package serving contents f
 1. In the first terminal, run the proxy server which listen on port 3000.
 
     ```bash
-    set ANGEL_ENV=production 
     dart bin/main.dart
     ```
 

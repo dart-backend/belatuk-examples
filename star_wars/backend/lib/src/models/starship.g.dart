@@ -92,6 +92,34 @@ class StarshipDecoder extends Converter<Map, Starship> {
 class StarshipSerializer extends Codec<Starship, Map> {
   const StarshipSerializer();
 
+  /// The name of the JSON Schema of [Starship].
+  static const String schemaName = 'Starship';
+
+  /// The JSON Schema of the map that [toMap] writes of [Starship], whose
+  /// models are `$ref`s to `#/components/schemas`.
+  static const Map<String, dynamic> jsonSchema = {
+    'type': 'object',
+    'properties': {
+      'id': {
+        'type': ['string', 'null'],
+      },
+      'created_at': {
+        'type': ['string', 'null'],
+        'format': 'date-time',
+      },
+      'updated_at': {
+        'type': ['string', 'null'],
+        'format': 'date-time',
+      },
+      'name': {
+        'type': ['string', 'null'],
+      },
+      'length': {
+        'type': ['integer', 'null'],
+      },
+    },
+  };
+
   @override
   StarshipEncoder get encoder => const StarshipEncoder();
 
@@ -114,6 +142,13 @@ class StarshipSerializer extends Codec<Starship, Map> {
       name: map['name'] as String?,
       length: map['length'] as int?,
     );
+  }
+
+  /// Adds the JSON Schema of [Starship], and those of the models it
+  /// holds, to [schemas], by name.
+  static void addJsonSchemas(Map<String, Map<String, dynamic>> schemas) {
+    if (schemas.containsKey(schemaName)) return;
+    schemas[schemaName] = jsonSchema;
   }
 
   static Map<String, dynamic> toMap(_Starship? model) {
@@ -158,14 +193,15 @@ abstract class StarshipFields {
 final GraphQLObjectType starshipGraphQLType = objectType(
   'Starship',
   isInterface: false,
+  isTypeOf: instanceOf<_Starship>(),
   interfaces: [],
-  fields: [
+  lazyFields: () => [
     field<dynamic, dynamic>(
       'id',
       graphQLId,
       resolve: (obj, _) => obj is _Starship
           ? obj.id
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "id" of "Starship" from a value of type ${obj.runtimeType}: expected a Map or an instance of Starship.',
@@ -176,7 +212,7 @@ final GraphQLObjectType starshipGraphQLType = objectType(
       graphQLDate,
       resolve: (obj, _) => obj is _Starship
           ? obj.createdAt
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "created_at" of "Starship" from a value of type ${obj.runtimeType}: expected a Map or an instance of Starship.',
@@ -187,7 +223,7 @@ final GraphQLObjectType starshipGraphQLType = objectType(
       graphQLDate,
       resolve: (obj, _) => obj is _Starship
           ? obj.updatedAt
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "updated_at" of "Starship" from a value of type ${obj.runtimeType}: expected a Map or an instance of Starship.',
@@ -198,7 +234,7 @@ final GraphQLObjectType starshipGraphQLType = objectType(
       graphQLString,
       resolve: (obj, _) => obj is _Starship
           ? obj.name
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "name" of "Starship" from a value of type ${obj.runtimeType}: expected a Map or an instance of Starship.',
@@ -209,7 +245,7 @@ final GraphQLObjectType starshipGraphQLType = objectType(
       graphQLInt,
       resolve: (obj, _) => obj is _Starship
           ? obj.length
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "length" of "Starship" from a value of type ${obj.runtimeType}: expected a Map or an instance of Starship.',

@@ -11,13 +11,13 @@ final GraphQLObjectType characterGraphQLType = objectType(
   'Character',
   isInterface: true,
   interfaces: [],
-  fields: [
+  lazyFields: () => [
     field<dynamic, dynamic>(
       'id',
       graphQLString,
       resolve: (obj, _) => obj is Character
           ? obj.id
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "id" of "Character" from a value of type ${obj.runtimeType}: expected a Map or an instance of Character.',
@@ -28,7 +28,7 @@ final GraphQLObjectType characterGraphQLType = objectType(
       graphQLString,
       resolve: (obj, _) => obj is Character
           ? obj.name
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "name" of "Character" from a value of type ${obj.runtimeType}: expected a Map or an instance of Character.',

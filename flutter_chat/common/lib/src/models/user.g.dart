@@ -68,6 +68,20 @@ class UserDecoder extends Converter<Map, User> {
 class UserSerializer extends Codec<User, Map> {
   const UserSerializer();
 
+  /// The name of the JSON Schema of [User].
+  static const String schemaName = 'User';
+
+  /// The JSON Schema of the map that [toMap] writes of [User], whose
+  /// models are `$ref`s to `#/components/schemas`.
+  static const Map<String, dynamic> jsonSchema = {
+    'type': 'object',
+    'properties': {
+      'name': {'type': 'string'},
+      'avatar_bytes': {'type': 'string', 'contentEncoding': 'base64'},
+    },
+    'required': ['name', 'avatar_bytes'],
+  };
+
   @override
   UserEncoder get encoder => const UserEncoder();
 
@@ -99,10 +113,25 @@ class UserSerializer extends Codec<User, Map> {
     );
   }
 
+  /// Adds the JSON Schema of [User], and those of the models it
+  /// holds, to [schemas], by name.
+  static void addJsonSchemas(Map<String, Map<String, dynamic>> schemas) {
+    if (schemas.containsKey(schemaName)) return;
+    schemas[schemaName] = jsonSchema;
+  }
+
   static Map<String, dynamic> toMap(_User? model) {
     if (model == null) {
       throw FormatException("Required field [model] cannot be null");
     }
+    if (model.name == null) {
+      throw FormatException("Missing required field 'name' on User.");
+    }
+
+    if (model.avatarBytes == null) {
+      throw FormatException("Missing required field 'avatar_bytes' on User.");
+    }
+
     return {
       'name': model.name,
       'avatar_bytes': model.avatarBytes != null

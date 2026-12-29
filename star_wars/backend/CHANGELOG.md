@@ -1,5 +1,15 @@
 # Change Log
 
+## 6.1.0
+
+### New in 6.1.0
+
+* Requires Dart 3.14 or later, and the latest versions of its packages, with version 9 of the GraphQL packages
+
+### Fixes in 6.1.0
+
+* **Server:** `bin/prod.dart` uses `config/production.yaml` when `ANGEL_ENV` is not set. With `angel3_production` 10.3 it runs in production mode by default, but the configuration was the development one
+
 ## 6.0.0
 
 ### Breaking changes in 6.0.0

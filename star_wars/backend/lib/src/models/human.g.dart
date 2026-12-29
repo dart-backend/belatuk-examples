@@ -122,6 +122,43 @@ class HumanDecoder extends Converter<Map, Human> {
 class HumanSerializer extends Codec<Human, Map> {
   const HumanSerializer();
 
+  /// The name of the JSON Schema of [Human].
+  static const String schemaName = 'Human';
+
+  /// The JSON Schema of the map that [toMap] writes of [Human], whose
+  /// models are `$ref`s to `#/components/schemas`.
+  static const Map<String, dynamic> jsonSchema = {
+    'type': 'object',
+    'properties': {
+      'id': {
+        'type': ['string', 'null'],
+      },
+      'created_at': {
+        'type': ['string', 'null'],
+        'format': 'date-time',
+      },
+      'updated_at': {
+        'type': ['string', 'null'],
+        'format': 'date-time',
+      },
+      'name': {
+        'type': ['string', 'null'],
+      },
+      'appears_in': {
+        'type': 'array',
+        'items': {
+          'type': 'integer',
+          'enum': [0, 1, 2],
+          'description': 'The index of Episode: NEWHOPE, EMPIRE, JEDI',
+        },
+      },
+      'friends': {'type': 'array'},
+      'total_credits': {
+        'type': ['integer', 'null'],
+      },
+    },
+  };
+
   @override
   HumanEncoder get encoder => const HumanEncoder();
 
@@ -150,6 +187,13 @@ class HumanSerializer extends Codec<Human, Map> {
           : [],
       totalCredits: map['total_credits'] as int?,
     );
+  }
+
+  /// Adds the JSON Schema of [Human], and those of the models it
+  /// holds, to [schemas], by name.
+  static void addJsonSchemas(Map<String, Map<String, dynamic>> schemas) {
+    if (schemas.containsKey(schemaName)) return;
+    schemas[schemaName] = jsonSchema;
   }
 
   static Map<String, dynamic> toMap(_Human? model) {
@@ -202,14 +246,15 @@ abstract class HumanFields {
 final GraphQLObjectType humanGraphQLType = objectType(
   'Human',
   isInterface: false,
+  isTypeOf: instanceOf<_Human>(),
   interfaces: [characterGraphQLType],
-  fields: [
+  lazyFields: () => [
     field<dynamic, dynamic>(
       'id',
       graphQLId,
       resolve: (obj, _) => obj is _Human
           ? obj.id
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "id" of "Human" from a value of type ${obj.runtimeType}: expected a Map or an instance of Human.',
@@ -220,7 +265,7 @@ final GraphQLObjectType humanGraphQLType = objectType(
       graphQLDate,
       resolve: (obj, _) => obj is _Human
           ? obj.createdAt
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "created_at" of "Human" from a value of type ${obj.runtimeType}: expected a Map or an instance of Human.',
@@ -231,7 +276,7 @@ final GraphQLObjectType humanGraphQLType = objectType(
       graphQLDate,
       resolve: (obj, _) => obj is _Human
           ? obj.updatedAt
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "updated_at" of "Human" from a value of type ${obj.runtimeType}: expected a Map or an instance of Human.',
@@ -242,7 +287,7 @@ final GraphQLObjectType humanGraphQLType = objectType(
       graphQLString,
       resolve: (obj, _) => obj is _Human
           ? obj.name
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "name" of "Human" from a value of type ${obj.runtimeType}: expected a Map or an instance of Human.',
@@ -253,7 +298,7 @@ final GraphQLObjectType humanGraphQLType = objectType(
       listOf(episodeGraphQLType),
       resolve: (obj, _) => obj is _Human
           ? obj.appearsIn
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "appears_in" of "Human" from a value of type ${obj.runtimeType}: expected a Map or an instance of Human.',
@@ -264,7 +309,7 @@ final GraphQLObjectType humanGraphQLType = objectType(
       listOf(characterGraphQLType),
       resolve: (obj, _) => obj is _Human
           ? obj.friends
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "friends" of "Human" from a value of type ${obj.runtimeType}: expected a Map or an instance of Human.',
@@ -275,7 +320,7 @@ final GraphQLObjectType humanGraphQLType = objectType(
       graphQLInt,
       resolve: (obj, _) => obj is _Human
           ? obj.totalCredits
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "total_credits" of "Human" from a value of type ${obj.runtimeType}: expected a Map or an instance of Human.',

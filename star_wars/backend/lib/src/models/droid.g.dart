@@ -115,6 +115,40 @@ class DroidDecoder extends Converter<Map, Droid> {
 class DroidSerializer extends Codec<Droid, Map> {
   const DroidSerializer();
 
+  /// The name of the JSON Schema of [Droid].
+  static const String schemaName = 'Droid';
+
+  /// The JSON Schema of the map that [toMap] writes of [Droid], whose
+  /// models are `$ref`s to `#/components/schemas`.
+  static const Map<String, dynamic> jsonSchema = {
+    'type': 'object',
+    'properties': {
+      'id': {
+        'type': ['string', 'null'],
+      },
+      'created_at': {
+        'type': ['string', 'null'],
+        'format': 'date-time',
+      },
+      'updated_at': {
+        'type': ['string', 'null'],
+        'format': 'date-time',
+      },
+      'name': {
+        'type': ['string', 'null'],
+      },
+      'appears_in': {
+        'type': 'array',
+        'items': {
+          'type': 'integer',
+          'enum': [0, 1, 2],
+          'description': 'The index of Episode: NEWHOPE, EMPIRE, JEDI',
+        },
+      },
+      'friends': {'type': 'array'},
+    },
+  };
+
   @override
   DroidEncoder get encoder => const DroidEncoder();
 
@@ -142,6 +176,13 @@ class DroidSerializer extends Codec<Droid, Map> {
           ? (map['friends'] as Iterable).cast<Character>().toList()
           : [],
     );
+  }
+
+  /// Adds the JSON Schema of [Droid], and those of the models it
+  /// holds, to [schemas], by name.
+  static void addJsonSchemas(Map<String, Map<String, dynamic>> schemas) {
+    if (schemas.containsKey(schemaName)) return;
+    schemas[schemaName] = jsonSchema;
   }
 
   static Map<String, dynamic> toMap(_Droid? model) {
@@ -191,14 +232,15 @@ final GraphQLObjectType droidGraphQLType = objectType(
   'Droid',
   isInterface: false,
   description: 'Beep! Boop!',
+  isTypeOf: instanceOf<_Droid>(),
   interfaces: [characterGraphQLType],
-  fields: [
+  lazyFields: () => [
     field<dynamic, dynamic>(
       'id',
       graphQLId,
       resolve: (obj, _) => obj is _Droid
           ? obj.id
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "id" of "Droid" from a value of type ${obj.runtimeType}: expected a Map or an instance of Droid.',
@@ -209,7 +251,7 @@ final GraphQLObjectType droidGraphQLType = objectType(
       graphQLDate,
       resolve: (obj, _) => obj is _Droid
           ? obj.createdAt
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "created_at" of "Droid" from a value of type ${obj.runtimeType}: expected a Map or an instance of Droid.',
@@ -220,7 +262,7 @@ final GraphQLObjectType droidGraphQLType = objectType(
       graphQLDate,
       resolve: (obj, _) => obj is _Droid
           ? obj.updatedAt
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "updated_at" of "Droid" from a value of type ${obj.runtimeType}: expected a Map or an instance of Droid.',
@@ -231,7 +273,7 @@ final GraphQLObjectType droidGraphQLType = objectType(
       graphQLString,
       resolve: (obj, _) => obj is _Droid
           ? obj.name
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "name" of "Droid" from a value of type ${obj.runtimeType}: expected a Map or an instance of Droid.',
@@ -243,7 +285,7 @@ final GraphQLObjectType droidGraphQLType = objectType(
       description: 'The list of episodes this droid appears in.',
       resolve: (obj, _) => obj is _Droid
           ? obj.appearsIn
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "appears_in" of "Droid" from a value of type ${obj.runtimeType}: expected a Map or an instance of Droid.',
@@ -255,7 +297,7 @@ final GraphQLObjectType droidGraphQLType = objectType(
       description: 'Doc comments automatically become GraphQL descriptions.',
       resolve: (obj, _) => obj is _Droid
           ? obj.friends
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "friends" of "Droid" from a value of type ${obj.runtimeType}: expected a Map or an instance of Droid.',

@@ -1,16 +1,16 @@
 name: common
-version: 6.0.0
+version: 6.1.0
 description: A flutter common
 publish_to: none # Ensure we don't accidentally publish our private code! ;)
 environment:
-  sdk: '>=3.13.0 <4.0.0'
+  sdk: '>=3.14.0 <4.0.0'
 resolution: workspace
 
 dependencies:
-  angel3_model: ^10.0.0
-  angel3_serialize: ^10.0.0
+  angel3_model: ^10.2.0
+  angel3_serialize: ^10.1.0
 dev_dependencies:
-  angel3_serialize_generator: ^10.0.0
-  build_runner: ^2.15.0
-  lints: ^6.0.0
+  angel3_serialize_generator: ^10.2.0
+  build_runner: ^2.17.2
+  lints: ^6.1.0
  
