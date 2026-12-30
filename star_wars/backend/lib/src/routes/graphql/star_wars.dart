@@ -144,7 +144,8 @@ GraphQLFieldResolver randomHeroResolver(
         .where(
           (m) =>
               !args.containsKey('ep') ||
-              (m['appears_in'].contains(args['ep']) as bool),
+              // The REST API takes characters without it.
+              ((m['appears_in'] as List?)?.contains(args['ep']) ?? false),
         )
         .toList();
 

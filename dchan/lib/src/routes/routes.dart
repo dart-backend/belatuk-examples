@@ -1,10 +1,10 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:angel3_framework/angel3_framework.dart';
 import 'package:angel3_orm/angel3_orm.dart';
 import 'package:angel3_static/angel3_static.dart';
 import 'package:angel3_validate/server.dart';
-import 'package:convert/convert.dart';
 import 'package:crypto/crypto.dart';
 import 'package:dchan/models.dart';
 import 'package:file/file.dart';
@@ -32,22 +32,89 @@ const Map<String, String> mediaTypes = {
   '.webm': 'video/webm',
 };
 
+/// The largest request that can post, with its files: 100 MB, as the framework
+/// only allows 10 MB by default. A request is held in memory while it is
+/// handled, so mind the memory of the server before raising it.
+const int maxUploadSize = 100 * 1024 * 1024;
+
+/// GitHub's Markdown, without the syntaxes of raw HTML: a tag, or what looks
+/// like one, as `List<int>`, is shown as text.
+final markdown.ExtensionSet _markdownSyntaxes = markdown.ExtensionSet(
+  [
+    ...markdown.ExtensionSet.gitHubWeb.blockSyntaxes,
+    // The default ones, but for `HtmlBlockSyntax`.
+    const markdown.EmptyBlockSyntax(),
+    const markdown.SetextHeaderSyntax(),
+    const markdown.HeaderSyntax(),
+    const markdown.CodeBlockSyntax(),
+    const markdown.BlockquoteSyntax(),
+    const markdown.HorizontalRuleSyntax(),
+    const markdown.UnorderedListSyntax(),
+    const markdown.OrderedListSyntax(),
+    const markdown.LinkReferenceDefinitionSyntax(),
+    const markdown.ParagraphSyntax(),
+  ],
+  [
+    for (var syntax in markdown.ExtensionSet.gitHubWeb.inlineSyntaxes)
+      if (syntax is! markdown.InlineHtmlSyntax) syntax,
+  ],
+);
+
 /// Renders the Markdown of a post to HTML that is safe to show.
 ///
-/// Markdown may hold any HTML, scripts too, and anyone can post: always
-/// sanitize it before printing it unescaped, as `views/post.jael` does.
-String renderMarkdown(String text) => sanitizeHtml(
-  markdown.markdownToHtml(text, extensionSet: markdown.ExtensionSet.gitHubWeb),
-);
+/// Anyone can post, so raw HTML is escaped. What Markdown itself makes is
+/// sanitized too, as a link may be to `javascript:`: always do so before
+/// printing HTML unescaped, as `views/post.jael` does.
+String renderMarkdown(String text) {
+  var html = markdown.markdownToHtml(
+    text,
+    extensionSet: _markdownSyntaxes,
+    withDefaultBlockSyntaxes: false,
+  );
+  // The sanitizer removes a `<section>`, which only footnotes are in, with its
+  // text, but keeps a `<div>`.
+  return sanitizeHtml(
+    html
+        .replaceAll('<section class="footnotes">', '<div>')
+        .replaceAll('</section>', '</div>'),
+  );
+}
+
+/// The identifier shown on the posts of whoever knows [password].
+///
+/// It is keyed with [secret], which only the server knows. With a plain hash,
+/// anyone could try common passwords until one gives the identifier of a post,
+/// and then post as its author.
+String hashUser(String password, String secret) =>
+    Hmac(sha256, utf8.encode(secret)).convert(utf8.encode(password)).toString();
+
+/// The key of [hashUser], from the configuration.
+String _loadHashSecret(Angel app) {
+  var secret = app.configuration['user_hash_secret'] as String?;
+  if (secret != null && secret.isNotEmpty) return secret;
+  if (app.environment.isProduction) {
+    throw StateError('Set the DCHAN_HASH_SECRET environment variable.');
+  }
+  app.logger.warning(
+    'DCHAN_HASH_SECRET is not set: using a random key, so the hashes of users '
+    'change when the server restarts.',
+  );
+  var random = Random.secure();
+  return base64.encode([for (var i = 0; i < 32; i++) random.nextInt(256)]);
+}
 
 /// Serves the assets and the uploads.
 ///
 /// Uploads of before version 6.1.0 kept any extension: only those of a known
 /// type are shown, and browsers download the others.
 class _AssetDirectory extends CachingVirtualDirectory {
-  final Directory uploadsDir;
+  /// The directories of our own files, which may be of any type.
+  ///
+  /// These are listed, rather than that of the uploads, as some file systems
+  /// ignore case: there, `/UPLOADS/` is the directory of the uploads too.
+  static const assetDirs = {'css', 'fonts', 'img', 'webfonts'};
 
-  _AssetDirectory(super.app, super.fileSystem, this.uploadsDir, {super.source});
+  _AssetDirectory(super.app, super.fileSystem, {super.source});
 
   @override
   Future<bool> serveFile(
@@ -56,7 +123,8 @@ class _AssetDirectory extends CachingVirtualDirectory {
     RequestContext req,
     ResponseContext res,
   ) {
-    if (p.isWithin(uploadsDir.path, file.path) &&
+    var directory = p.split(p.relative(file.path, from: source.path)).first;
+    if (!assetDirs.contains(directory) &&
         !mediaTypes.containsKey(p.extension(file.path).toLowerCase())) {
       res.headers['content-disposition'] = 'attachment';
     }
@@ -69,6 +137,7 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
     var executor = app.container.make<QueryExecutor>();
     var webDir = fileSystem.directory('web');
     var uploadsDir = webDir.childDirectory('uploads');
+    var hashSecret = _loadHashSecret(app);
 
     app.get('/', (req, res) async {
       var query = PostQuery()..where!.inReplyTo.equals(-1);
@@ -100,9 +169,7 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
         ),
         (req, res) {
           var params = Map<String, dynamic>.from(req.queryParameters);
-          params
-            ..['title'] = 'Compose'
-            ..['meta'] = json.encode(req.queryParameters);
+          params['title'] = 'Compose';
           return res.render('compose', params);
         },
       ]),
@@ -112,24 +179,22 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
       var params = <String, dynamic>{'title': 'Compose'};
 
       try {
+        req.maxBodySize = maxUploadSize;
         var body = await req.parseBody().then((_) => req.bodyAsMap);
         body = autoParse(body, ['in_reply_to']);
+
+        // Keep what was sent in the form, if it is shown again with an error.
+        if (body['in_reply_to'] is int) {
+          params['in_reply_to'] = body['in_reply_to'];
+        }
+        params['text'] = body['text']?.toString();
+
         var validator = Validator({
-          'meta': isString,
           'in_reply_to': [isInt, isPositive],
           'text': isString,
           'user_hash': isString,
         });
         validator.enforce(body);
-
-        // Try to persist data sent to the client.
-        try {
-          params.addAll(
-            ((json.decode(body['meta'] as String? ?? '{}'))
-                  as Map<String, dynamic>)
-              ..remove('title'),
-          );
-        } catch (_) {}
 
         // A browser sends a file without a name when none was chosen.
         var uploads = [
@@ -150,86 +215,106 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
           throw FormatException('Either text or uploaded files are required.');
         }
 
-        // If this is a reply, the referenced post must exist.
+        // If this is a reply, the referenced post must exist. A reply to a
+        // comment is one to its thread, as only a thread shows its replies.
         var inReplyTo = int.tryParse(body['in_reply_to']?.toString() ?? '-1')!;
-        if (inReplyTo > -1) {
-          //var query = PostQuery()..where!.id.equals(inReplyTo);
-          //var reference = await query.get(executor!);
-
-          //if (reference == null) {
-          //  params.remove('in_reply_to');
-          //  throw FormatException(
-          //      'The referenced post does not exist. Creating a new thread instead.');
-          //}
+        var referenceId = inReplyTo;
+        while (referenceId > -1) {
+          var query = PostQuery()..where!.id.equals(referenceId);
+          var reference = await query.getOne(executor);
+          if (!reference.isPresent) {
+            params.remove('in_reply_to');
+            throw FormatException(
+              'The post you reply to does not exist. Submit again to start a '
+              'new thread instead.',
+            );
+          }
+          inReplyTo = referenceId;
+          referenceId = reference.value.inReplyTo ?? -1;
         }
 
         // Apply the user's hash identifier, if they have supplied one.
         var userHash = body['user_hash']?.toString().trim();
         if (userHash?.isNotEmpty == true) {
-          var hashBytes = sha256.convert(utf8.encode(userHash!)).bytes;
-          userHash = hex.encode(hashBytes);
+          userHash = hashUser(userHash!, hashSecret);
         } else {
           userHash = null;
         }
 
-        // Create the post.
-        var now = DateTime.now();
-        var query = PostQuery();
-        query.values
-          ..inReplyTo = inReplyTo
-          ..text = text
-          ..userHash = userHash
-          ..createdAt = now
-          ..updatedAt = now;
-        var post = await query.insert(executor);
+        // Save the post and its attachments together, or not at all: the
+        // transaction is rolled back if any of it fails.
+        Directory? postDir;
+        Post post;
+        try {
+          post = await executor.transaction((tx) async {
+            // Create the post.
+            var now = DateTime.now();
+            var query = PostQuery();
+            query.values
+              ..inReplyTo = inReplyTo
+              ..text = text
+              ..userHash = userHash
+              ..createdAt = now
+              ..updatedAt = now;
+            var post = (await query.insert(tx)).value;
+            var id = post.id!;
+            postDir = uploadsDir.childDirectory(id);
 
-        // Upload the attachments, if any.
-        var i = 0;
-        for (var attachment in uploads) {
-          // Do not trust the extension or the content type that the client
-          // sends: a file that is not of a known type is saved as `.bin`,
-          // which browsers download rather than open.
-          var extension = p.extension(attachment.filename!).toLowerCase();
-          var contentType = mediaTypes[extension];
-          if (contentType == null) {
-            extension = '.bin';
-            contentType = 'application/octet-stream';
+            // Upload the attachments, if any.
+            var i = 0;
+            for (var attachment in uploads) {
+              // Do not trust the extension or the content type that the client
+              // sends: a file that is not of a known type is saved as `.bin`,
+              // which browsers download rather than open.
+              var extension = p.extension(attachment.filename!).toLowerCase();
+              var contentType = mediaTypes[extension];
+              if (contentType == null) {
+                extension = '.bin';
+                contentType = 'application/octet-stream';
+              }
+
+              var file = postDir!.childFile('$i$extension');
+              await file.create(recursive: true);
+              await attachment.data.pipe(file.openWrite());
+
+              var now = DateTime.now();
+              var query = AttachmentQuery();
+              query.values
+                ..postId = int.parse(id)
+                ..contentTypeString = contentType
+                ..filename = attachment.filename
+                ..index = i++
+                ..path = p.relative(file.path, from: webDir.path)
+                ..sizeInBytes = await file.length()
+                ..createdAt = now
+                ..updatedAt = now;
+              await query.insert(tx);
+            }
+
+            return post;
+          });
+        } catch (_) {
+          // The files are not part of the transaction.
+          if (postDir != null && await postDir!.exists()) {
+            await postDir!.delete(recursive: true);
           }
-
-          var file = uploadsDir
-              .childDirectory(post.value.id!)
-              .childFile('$i$extension');
-          await file.create(recursive: true);
-          await attachment.data.pipe(file.openWrite());
-
-          var now = DateTime.now();
-          var query = AttachmentQuery();
-          query.values
-            ..postId = int.parse(post.value.id!)
-            ..contentTypeString = contentType
-            ..filename = attachment.filename
-            ..index = i++
-            ..path = p.relative(file.path, from: webDir.path)
-            ..sizeInBytes = await file.length()
-            ..createdAt = now
-            ..updatedAt = now;
-          await query.insert(executor);
+          rethrow;
         }
 
         // Send the user to either the new thread, or their comment (using URL fragment)
-        if (post.value.inReplyTo == -1) {
-          var url = Uri(path: '/post/${post.value.id}');
+        if (post.inReplyTo == -1) {
+          var url = Uri(path: '/post/${post.id}');
           await res.redirect(url);
         } else {
           var url = Uri(
-            path: '/post/${post.value.inReplyTo}',
-            fragment: 'comment-${post.value.id}',
+            path: '/post/${post.inReplyTo}',
+            fragment: 'comment-${post.id}',
           );
           await res.redirect(url);
         }
       } on AngelHttpException catch (e) {
         if (e.statusCode != 400) rethrow;
-        params['error'] = e.errors.first;
+        params['error'] = e.errors.firstOrNull ?? e.message;
         res.statusCode = 400;
         return res.render('compose', params);
       } on FormatException catch (e) {
@@ -285,7 +370,7 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
     });
 
     // Serve the assets
-    var vDir = _AssetDirectory(app, fileSystem, uploadsDir, source: webDir);
+    var vDir = _AssetDirectory(app, fileSystem, source: webDir);
     app.fallback(vDir.handleRequest);
 
     app.fallback(

@@ -16,7 +16,7 @@ Example applications for the [Angel3 framework](https://angel3-framework.web.app
 | Directory | Workspace package | What it shows | Notes |
 |---|---|---|---|
 | `auth/backend` | `auth` | Login with `angel3_auth` (local strategy, JWT in a `token` cookie), a page protected for every method, logout | `JWT_SECRET` signs the JWTs (required in production); demo users in `bin/main.dart`; the protected page is in `protected/`, not `web/` |
-| `dchan` | `dchan` | Anonymous text/multimedia board: ORM on PostgreSQL, migrations, Jael views | Needs PostgreSQL 16 or later (`config/default.yaml`, database `dchan_db`); `dart bin/migrate.dart up`; has a `Dockerfile`; runs `PostgreSqlExecutor` over a `Pool` (see Gotchas) |
+| `dchan` | `dchan` | Anonymous text/multimedia board: ORM on PostgreSQL, migrations, Jael views | Needs PostgreSQL 16 or later (`config/default.yaml`, database `dchan_db`), `DCHAN_DB_PASSWORD`, and in production `DCHAN_HASH_SECRET`; `dart bin/migrate.dart up`; has a `Dockerfile`; runs `PostgreSqlExecutor` over a `Pool` (see Gotchas) |
 | `docs_examples/getting_started` | `hello_angel` | The code of the [Getting Started](https://angel3-docs.dukefirehawk.com/guides/getting-started) guide | |
 | `flutter_chat/backend` | `backend` | WebSocket chat server (`angel3_websocket`), events `sign_in` and `message` | Invalid data is answered with an error event, not thrown |
 | `flutter_chat/common` | `common` | Models shared by the chat's server and app (`angel3_serialize`) | |

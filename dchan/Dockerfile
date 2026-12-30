@@ -15,10 +15,9 @@ WORKDIR /app
 RUN sed -i '/^resolution: workspace/d' pubspec.yaml && dart pub get
 
 # Optionally build generated sources.
-# RUN pub run build_runner build
+# RUN dart run build_runner build
 
-# Set environment, start server in JIT mode
-ENV ANGEL_ENV=production
+# Start server in JIT mode. It runs in production, as `ANGEL_ENV` is not set.
 EXPOSE 3000
 CMD dart ./bin/prod.dart -p 3000 -a 0.0.0.0
 

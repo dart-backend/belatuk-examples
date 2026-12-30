@@ -10,6 +10,10 @@
 
 * Requires Dart 3.14 or later, and the latest versions of its packages
 
+### Fixes in 6.1.0
+
+* **README:** The commands use `dart run`, as the SDK no longer has a `pub` command
+
 ## 6.0.0
 
 ### Breaking changes in 6.0.0

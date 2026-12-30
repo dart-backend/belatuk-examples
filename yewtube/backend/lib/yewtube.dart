@@ -36,6 +36,11 @@ const Map<String, String> videoExtensions = {
   'video/x-msvideo': '.avi',
 };
 
+/// The largest video that can be uploaded: 100 MB, as the framework only allows
+/// 10 MB by default. An upload is held in memory while it is handled, so mind
+/// the memory of the server before raising it.
+const int maxUploadSize = 100 * 1024 * 1024;
+
 /// Serves the uploaded videos.
 ///
 /// Uploads of before version 6.1.0 may be of any type: browsers download those
@@ -110,6 +115,11 @@ Future<void> configureServer(Angel app) async {
   app.post(
     '/upload',
     chain([
+      // Before the validator, which reads the body.
+      (req, res) {
+        req.maxBodySize = maxUploadSize;
+        return true;
+      },
       validate(
         Validator({
           requireFields(['title', 'description']): isNonEmptyString,

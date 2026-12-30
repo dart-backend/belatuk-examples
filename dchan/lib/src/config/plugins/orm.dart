@@ -18,12 +18,18 @@ Future<void> configureServer(Angel app) async {
     ..shutdownHooks.add((_) => connector.close());
 }
 
+/// The host of the database, which a container is given in its environment.
+String _host(Map postgresConfig) =>
+    Platform.environment['DCHAN_DB_HOST'] ??
+    postgresConfig['host'] as String? ??
+    'localhost';
+
 Future<Pool<dynamic>> pooledPostgresConnections(Map configuration) async {
   var postgresConfig = configuration['postgres'] as Map? ?? {};
   return Pool.withEndpoints(
     [
       Endpoint(
-        host: postgresConfig['host'] as String? ?? 'localhost',
+        host: _host(postgresConfig),
         port: postgresConfig['port'] as int? ?? 5432,
         database:
             postgresConfig['database_name'] as String? ??
@@ -36,7 +42,7 @@ Future<Pool<dynamic>> pooledPostgresConnections(Map configuration) async {
     ],
     settings: PoolSettings(
       maxConnectionAge: Duration(hours: 1),
-      maxConnectionCount: 20,
+      maxConnectionCount: postgresConfig['max_connections'] as int? ?? 5,
       connectTimeout: Duration(
         seconds: postgresConfig['timeout_in_seconds'] as int? ?? 30,
       ),
@@ -50,7 +56,7 @@ Future<Connection> postgresConnection(Map configuration) async {
   var postgresConfig = configuration['postgres'] as Map? ?? {};
   return Connection.open(
     Endpoint(
-      host: postgresConfig['host'] as String? ?? 'localhost',
+      host: _host(postgresConfig),
       port: postgresConfig['port'] as int? ?? 5432,
       database:
           postgresConfig['database_name'] as String? ??

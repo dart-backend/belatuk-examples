@@ -21,7 +21,7 @@ A reverse proxy application build with `angel3_proxy` package serving contents f
 2. In the second terminal, run the web server which listn on port 8080.
 
     ```bash
-    pub run build_runner serve
+    dart run build_runner serve
     ```
 
 3. Open `http://localhost:3000` in a browser
@@ -37,7 +37,7 @@ A reverse proxy application build with `angel3_proxy` package serving contents f
 2. In the second terminal, run the web server to serve static files, including our dart2js-compiled app on port 8080.
 
     ```bash
-    pub run build_runner build --release -o build
+    dart run build_runner build --release -o build
     ```
 
 3. Open `http://localhost:3000` in a browser

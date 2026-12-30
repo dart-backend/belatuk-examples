@@ -33,6 +33,8 @@ void main(List<String> args) async {
   var configuration = await loadStandaloneConfiguration(
     fs,
     overrideEnvironmentName: environment,
+    // A variable that is not set may not be needed here.
+    onWarning: stderr.writeln,
   );
   var connection = await postgresConnection(configuration);
   var migrationRunner = PostgresMigrationRunner(

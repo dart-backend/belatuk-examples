@@ -29,12 +29,17 @@ PostgreSQL 16 or later is required.
 1. Open `psql` terminal and run the following command:
 
     ```sql
-        CREATE USER dchan PASSWORD 'Dchan@1970';
+        CREATE USER dchan PASSWORD '<a password of your own>';
         CREATE DATABASE dchan_db OWNER dchan ENCODING 'UTF-8';
         GRANT ALL ON DATABASE  dchan_db TO dchan; 
     ```
 
-2. To use different database, username or password, update `config/default.yaml` file
+2. Set these environment variables, or write them to `config/.env`, which is not committed, as `NAME=value` lines:
+
+    * `DCHAN_DB_PASSWORD`: the password of the database user
+    * `DCHAN_HASH_SECRET`: a long random text, e.g. of `openssl rand -base64 32`, that the hashes of users are made with. Keep it secret, and do not change it, or the hash of every user changes. It is required in production
+
+    To use a different database or username, or another number of connections, update `config/default.yaml` file. `DCHAN_DB_HOST`, in the environment only, sets the host of the database.
 
 3. Run `dart bin/migrate.dart up` to generate the required tables in the database.
 
@@ -53,3 +58,18 @@ PostgreSQL 16 or later is required.
     ```
 
 2. Open `http://localhost:3000` in a browser
+
+## With Docker
+
+1. Build the image in this directory:
+
+    ```bash
+    docker build -t dchan .
+    ```
+
+2. Create the tables, and run the server. In a container, `localhost` is the container itself, so give the host of the database: `host.docker.internal` is the computer that runs Docker, whose PostgreSQL must accept connections from the container.
+
+    ```bash
+    docker run --rm --add-host=host.docker.internal:host-gateway -e DCHAN_DB_HOST=host.docker.internal -e DCHAN_DB_PASSWORD dchan dart bin/migrate.dart up
+    docker run -p 3000:3000 --add-host=host.docker.internal:host-gateway -e DCHAN_DB_HOST=host.docker.internal -e DCHAN_DB_PASSWORD -e DCHAN_HASH_SECRET -v dchan_uploads:/app/web/uploads dchan
+    ```
