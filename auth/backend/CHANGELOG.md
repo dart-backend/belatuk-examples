@@ -6,6 +6,7 @@
 ### New in 6.1.0
 
 * Requires Dart 3.14 or later, and the latest versions of its packages
+* The example has tests, run with `dart test`
 
 ## 6.0.0
 

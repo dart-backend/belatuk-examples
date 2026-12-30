@@ -17,6 +17,7 @@
 
 * Requires Dart 3.14 or later, and the latest versions of its packages
 * `DCHAN_DB_HOST` sets the host of the database, as for a container. The README tells how to run the example with Docker
+* The routes have tests, run with `dart test`
 
 ### Fixes in 6.1.0
 
@@ -31,10 +32,12 @@
 * **Posts:** A reply to a comment is added to its thread, where it was not shown anywhere, and a reply to a post that does not exist is a 400
 * **Posts:** A form that cannot be read is a 400, where it was a server error
 * **Uploads:** A file name longer than 255 characters is a 400, where the post was saved without its file
-* **Posts:** A post can be longer than 255 characters, where it was a server error
+* **Posts:** A post can have 10,000 characters, where more than 255 was a server error, and the lists of posts show the first 200
+* **Posts:** A reply to a post whose number is not valid is a 400, where it became a new thread
+* **Server:** The board index no longer writes the posts to the log
 * **Posts:** A post without text or a file is a 400, and a post of text only no longer gets an empty attachment
 * **Pages:** Posts show their date, user, images, audio and video, and the links of the board and of a user's posts work. The templates could not read these without a reflector
-* **Docker:** The image can be built with `docker build` in this directory, where it failed as the example is part of a pub workspace
+* **Docker:** The image can be built with `docker build` in this directory, where it failed as the example is part of a pub workspace, and does not include `web/uploads`
 
 ## 6.0.0
 

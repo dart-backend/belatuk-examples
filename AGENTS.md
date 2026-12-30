@@ -43,11 +43,12 @@ Each example has a README with how to run it, usually `dart bin/main.dart`, or `
   ```bash
   dart format --output=none --set-exit-if-changed .
   dart analyze
+  dart test
   ```
 
-  There are almost no tests: only `flutter_chat/mobile/test/widget_test.dart`. Check a server change by running it as its README says, and calling its routes; a passing `dart analyze` does not show that an upgrade works at runtime.
+  Every example has tests: run `dart test` in its directory (`flutter test` in `flutter_chat/mobile`), and add to them when you change it. Those of `dchan` use an executor in memory (`test/memory_executor.dart`), so they do not check the SQL. Those of an example whose server is in `bin/main.dart` run its `main` on a free port (`test/run_example.dart`, the same file in each). Check a server change by running it as its README says, and calling its routes; a passing `dart analyze` does not show that an upgrade works at runtime.
 - **Code generation**: after changing a model in `dchan`, `flutter_chat/common`, `star_wars/backend` or `yewtube/backend`, run `dart run build_runner build --delete-conflicting-outputs` in it, and commit the regenerated `*.g.dart`, which are committed so the examples run without it.
-- **Adding an example**: add its directory to `workspace:` in the root `pubspec.yaml`, add `resolution: workspace` to its `pubspec.yaml`, and add it to the README's list of examples.
+- **Adding an example**: add its directory to `workspace:` in the root `pubspec.yaml`, add `resolution: workspace` to its `pubspec.yaml`, add tests of its routes, and add it to the README's list of examples.
 - **CI**: none. Run the checks locally.
 - **Changelog**: Every user-facing change gets an entry in the affected package's `CHANGELOG.md`, written as plain-English statements about the package (not commit messages). Group a release's entries under `### Breaking changes in X.Y.Z` (each entry prefixed `**Breaking:**`), `### New in X.Y.Z` and `### Fixes in X.Y.Z`, in that order, omitting empty sections. Prefix each fix with a bold area label, e.g. `* **Services:** An invalid id is a 400`. Commit messages use [Conventional Commits](https://www.conventionalcommits.org/) (`type(scope): description`, `!` for breaking changes).
 

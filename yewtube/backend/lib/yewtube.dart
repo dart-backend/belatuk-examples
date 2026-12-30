@@ -149,9 +149,7 @@ Future<void> configureServer(Angel app) async {
 
         var filePath = '${uuid.v4()}$extension';
 
-        // Pipe the video into the corresponding file.
         var videoFile = uploadDir.childFile(filePath);
-        await file.data.pipe(videoFile.openWrite());
 
         // Create a new video.
         var stamp = DateTime.now();
@@ -164,8 +162,16 @@ Future<void> configureServer(Angel app) async {
           updatedAt: stamp,
         );
 
-        // Insert it into the "database"
-        video = await service.create(video);
+        try {
+          await file.data.pipe(videoFile.openWrite());
+
+          // Insert it into the "database"
+          video = await service.create(video);
+        } catch (_) {
+          // Do not keep a file that no video refers to.
+          if (await videoFile.exists()) await videoFile.delete();
+          rethrow;
+        }
 
         // Redirect to the watch page
         await res.redirect('/watch/${video.id}');

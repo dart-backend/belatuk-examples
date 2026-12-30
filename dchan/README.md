@@ -34,7 +34,7 @@ PostgreSQL 16 or later is required.
         GRANT ALL ON DATABASE  dchan_db TO dchan; 
     ```
 
-2. Set these environment variables, or write them to `config/.env`, which is not committed, as `NAME=value` lines:
+2. Set these environment variables, or write them to `config/.env`, which is not committed, as `NAME='value'` lines. Keep the single quotes: without them, a value is cut at a `#`, and a `$` in it is replaced. The value itself cannot have a single quote:
 
     * `DCHAN_DB_PASSWORD`: the password of the database user
     * `DCHAN_HASH_SECRET`: a long random text, e.g. of `openssl rand -base64 32`, that the hashes of users are made with. Keep it secret, and do not change it, or the hash of every user changes. It is required in production
@@ -68,6 +68,8 @@ PostgreSQL 16 or later is required.
     ```
 
 2. Create the tables, and run the server. In a container, `localhost` is the container itself, so give the host of the database: `host.docker.internal` is the computer that runs Docker, whose PostgreSQL must accept connections from the container.
+
+    `-e NAME` passes on a variable of the shell. `config/.env` is not in the image, so if the variables are only there, export them first with `set -a; . config/.env; set +a`.
 
     ```bash
     docker run --rm --add-host=host.docker.internal:host-gateway -e DCHAN_DB_HOST=host.docker.internal -e DCHAN_DB_PASSWORD dchan dart bin/migrate.dart up

@@ -37,6 +37,30 @@ const Map<String, String> mediaTypes = {
 /// handled, so mind the memory of the server before raising it.
 const int maxUploadSize = 100 * 1024 * 1024;
 
+/// The longest text of a post, in characters. The column has no limit, and
+/// anyone can post, so without one a single post could be as large as a request.
+const int maxTextLength = 10000;
+
+/// How much of the text of a post the lists of posts show, in characters.
+const int excerptLength = 200;
+
+/// The largest `integer` of PostgreSQL, the type of the ids of posts.
+const int _maxId = 0x7fffffff;
+
+/// Shortens the text of [post] for a list of posts.
+Post _summarize(Post post) {
+  var text = post.text ?? '';
+  // If there is no text, add some filler text, ex. [image.jpg], [2.png]
+  if (text.isEmpty) {
+    var names = post.attachments.map((a) => a.filename).join(', ');
+    return post.copyWith(text: '${post.attachments.length} File(s) - [$names]');
+  }
+  if (text.length <= excerptLength) return post;
+  // By rune, so that a character such as an emoji is not cut in half.
+  var excerpt = String.fromCharCodes(text.runes.take(excerptLength));
+  return post.copyWith(text: '$excerpt…');
+}
+
 /// GitHub's Markdown, without the syntaxes of raw HTML: a tag, or what looks
 /// like one, as `List<int>`, is shown as text.
 final markdown.ExtensionSet _markdownSyntaxes = markdown.ExtensionSet(
@@ -141,21 +165,8 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
 
     app.get('/', (req, res) async {
       var query = PostQuery()..where!.inReplyTo.equals(-1);
-      var posts = await query.get(executor).then((posts) {
-        return posts.map((p) {
-          // If there is no text, add some filler text, ex. [image.jpg], [2.png]
-          if (p.text!.isEmpty) {
-            return p.copyWith(
-              text:
-                  '${p.attachments.length} File(s) - [${p.attachments.map((a) => a.filename).join(', ')}]',
-            );
-          } else {
-            return p;
-          }
-        });
-      });
-      print(posts);
-      await res.render('index', {'posts': posts});
+      var posts = await query.get(executor);
+      await res.render('index', {'posts': posts.map(_summarize)});
     });
 
     app.get(
@@ -181,6 +192,8 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
       try {
         req.maxBodySize = maxUploadSize;
         var body = await req.parseBody().then((_) => req.bodyAsMap);
+        // `autoParse` drops a value that is not a number.
+        var replyField = body['in_reply_to']?.toString().trim() ?? '';
         body = autoParse(body, ['in_reply_to']);
 
         // Keep what was sent in the form, if it is shown again with an error.
@@ -188,6 +201,16 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
           params['in_reply_to'] = body['in_reply_to'];
         }
         params['text'] = body['text']?.toString();
+
+        // Refused, rather than posted as a new thread.
+        if (replyField.isNotEmpty &&
+            (int.tryParse(replyField) ?? _maxId + 1) > _maxId) {
+          params.remove('in_reply_to');
+          throw FormatException(
+            'The post you reply to is not valid. Submit again to start a new '
+            'thread instead.',
+          );
+        }
 
         var validator = Validator({
           'in_reply_to': [isInt, isPositive],
@@ -213,6 +236,12 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
         var text = body['text']?.toString().trim() ?? '';
         if (text.isEmpty && uploads.isEmpty) {
           throw FormatException('Either text or uploaded files are required.');
+        }
+
+        if (text.length > maxTextLength) {
+          throw FormatException(
+            'The text can have $maxTextLength characters at most.',
+          );
         }
 
         // If this is a reply, the referenced post must exist. A reply to a
@@ -353,20 +382,11 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
     app.get('/user/:hash', (req, res) async {
       var hash = req.params['hash'] as String;
       var query = PostQuery()..where!.userHash.equals(hash);
-      var posts = await query.get(executor).then((posts) {
-        return posts.map((p) {
-          // If there is no text, add some filler text, ex. [image.jpg], [2.png]
-          if (p.text!.isEmpty) {
-            return p.copyWith(
-              text:
-                  '${p.attachments.length} File(s) - [${p.attachments.map((a) => a.filename).join(', ')}]',
-            );
-          } else {
-            return p;
-          }
-        });
+      var posts = await query.get(executor);
+      await res.render('index', {
+        'posts': posts.map(_summarize),
+        'heading': 'User: $hash',
       });
-      await res.render('index', {'posts': posts, 'heading': 'User: $hash'});
     });
 
     // Serve the assets

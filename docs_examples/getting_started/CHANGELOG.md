@@ -5,6 +5,7 @@
 ### New in 5.1.0
 
 * Requires Dart 3.14 or later, and the latest versions of its packages, with version 9 of the GraphQL packages
+* The example has tests, run with `dart test`
 
 ## 5.0.0
 
