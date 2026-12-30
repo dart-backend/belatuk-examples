@@ -13,6 +13,8 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
     //
     // The file of the environment that the app runs in is loaded: production
     // with `bin/prod.dart`, unless `ANGEL_ENV` is set.
+    // `ANGEL_ENV` must be a variable of the process: one in `config/.env` does
+    // not choose the environment, as the app has already been created in it.
     await app.configure(
       configuration(fileSystem, overrideEnvironmentName: app.environment.value),
     );

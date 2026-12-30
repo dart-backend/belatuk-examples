@@ -13,6 +13,21 @@ import 'package:uuid/uuid.dart';
 
 import 'video.dart';
 
+/// The types of video that can be uploaded, and the extensions of their files.
+///
+/// The client chooses the content type it sends, and files are served by their
+/// extension: were it taken from the content type, a `video/html` would be
+/// served as a page, whose scripts run on this site.
+const Map<String, String> videoExtensions = {
+  'video/mp4': '.mp4',
+  'video/mpeg': '.mpeg',
+  'video/ogg': '.ogv',
+  'video/quicktime': '.mov',
+  'video/webm': '.webm',
+  'video/x-matroska': '.mkv',
+  'video/x-msvideo': '.avi',
+};
+
 Future<void> configureServer(Angel app) async {
   // Load app configuration
   var fs = LocalFileSystem();
@@ -81,15 +96,19 @@ Future<void> configureServer(Angel app) async {
           throw AngelHttpException.badRequest(message: 'Missing video file.');
         }
 
+        var extension = videoExtensions[file.contentType.mimeType];
+
+        if (extension == null) {
+          throw AngelHttpException.badRequest(
+            message: 'Unsupported type of video: ${file.contentType.mimeType}.',
+          );
+        }
+
         // Fetch the validated data from the body
         var title = req.bodyAsMap['title'] as String?;
         var description = req.bodyAsMap['description'] as String?;
 
-        // Assume that for a video of type video/x, the extension is .x
-        var filePath = p.setExtension(
-          uuid.v4(),
-          '.${file.contentType.subtype}',
-        );
+        var filePath = '${uuid.v4()}$extension';
 
         // Pipe the video into the corresponding file.
         var videoFile = uploadDir.childFile(filePath);

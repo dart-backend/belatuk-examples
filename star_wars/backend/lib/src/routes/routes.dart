@@ -19,7 +19,12 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
     await app.configure(graphql.configureServer);
 
     // Render `views/hello.jael` when a user visits the application root.
-    app.get('/', (req, res) => res.render('hello'));
+    // It links to GraphiQL, which is only served outside production.
+    app.get(
+      '/',
+      (req, res) =>
+          res.render('hello', {'graphiql': !app.environment.isProduction}),
+    );
 
     // Mount static server at web in development.
     // The `CachingVirtualDirectory` variant of `VirtualDirectory` also sends `Cache-Control` headers.

@@ -1,8 +1,11 @@
 <extend src="layout.jael">
     <block name="content">
         <div class="title">Star Wars</div>
-        <p>
+        <p if=graphiql>
             <a href="/graphiql">Click here</a> to access GraphiQL.
+        </p>
+        <p if=!graphiql>
+            The GraphQL API is at <code>/graphql</code>. GraphiQL is only available in development.
         </p>
     </block>
 </extend>

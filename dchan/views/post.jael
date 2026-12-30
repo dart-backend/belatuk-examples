@@ -26,7 +26,7 @@
                         <video controls=true style="max-height: 15em"  if=a.contentType.type == "video" src=link></video>
                     </case>
                     <default>
-                        <a href=link>Download</a>
+                        <a href=link download=a.filename>Download</a>
                     </default>
                 </switch>
                 <br><br>

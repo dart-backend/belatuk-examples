@@ -1,3 +1,2 @@
 # Production-only server configuration
 debug: false
-jwt_secret: "DHFPYf6b0JX2iQ94fh4DrHfparAWv1Ty"

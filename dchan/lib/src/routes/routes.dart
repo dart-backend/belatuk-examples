@@ -10,6 +10,35 @@ import 'package:dchan/models.dart';
 import 'package:file/file.dart';
 import 'package:markdown/markdown.dart' as markdown;
 import 'package:path/path.dart' as p;
+import 'package:sanitize_html/sanitize_html.dart';
+
+/// The types of the uploads that are shown in a post, by file extension.
+///
+/// Uploads are served from the same origin as the board, so a page or an SVG
+/// image that a visitor uploads could run scripts as the board. Only types
+/// that cannot are listed; any other file can only be downloaded.
+const Map<String, String> mediaTypes = {
+  '.gif': 'image/gif',
+  '.jpeg': 'image/jpeg',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.m4a': 'audio/mp4',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/x-wav',
+  '.mov': 'video/quicktime',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+};
+
+/// Renders the Markdown of a post to HTML that is safe to show.
+///
+/// Markdown may hold any HTML, scripts too, and anyone can post: always
+/// sanitize it before printing it unescaped, as `views/post.jael` does.
+String renderMarkdown(String text) => sanitizeHtml(
+  markdown.markdownToHtml(text, extensionSet: markdown.ExtensionSet.gitHubWeb),
+);
 
 AngelConfigurer configureServer(FileSystem fileSystem) {
   return (Angel app) async {
@@ -123,16 +152,19 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
         // Upload the attachments, if any.
         var i = 0;
         for (var attachment in req.uploadedFiles!) {
+          // Do not trust the extension or the content type that the client
+          // sends: a file that is not of a known type is saved as `.bin`,
+          // which browsers download rather than open.
+          var extension = p.extension(attachment.filename ?? '').toLowerCase();
+          var contentType = mediaTypes[extension];
+          if (contentType == null) {
+            extension = '.bin';
+            contentType = 'application/octet-stream';
+          }
+
           var file = uploadsDir
               .childDirectory(post.value.id!)
-              .childFile(
-                p.setExtension(
-                  i.toString(),
-                  attachment.filename == null
-                      ? ''
-                      : p.extension(attachment.filename!),
-                ),
-              );
+              .childFile('$i$extension');
           await file.create(recursive: true);
           await attachment.data.pipe(file.openWrite());
 
@@ -140,7 +172,7 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
           var query = AttachmentQuery();
           query.values
             ..postId = int.parse(post.value.id!)
-            ..contentTypeString = attachment.contentType.toString()
+            ..contentTypeString = contentType
             ..filename = attachment.filename ?? 'unknown'
             ..index = i++
             ..path = p.relative(file.path, from: webDir.path)
@@ -195,12 +227,7 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
       await res.render('post', {
         'comments': comments,
         'post': post,
-        'md': (String s) {
-          return markdown.markdownToHtml(
-            s,
-            extensionSet: markdown.ExtensionSet.gitHubWeb,
-          );
-        },
+        'md': renderMarkdown,
       });
     });
 

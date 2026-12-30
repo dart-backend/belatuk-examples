@@ -6,6 +6,10 @@
 
 * Requires Dart 3.14 or later, and the latest versions of its packages
 
+### Fixes in 6.1.0
+
+* **Uploads:** Only MP4, MPEG, Ogg, QuickTime, WebM, Matroska and AVI videos can be uploaded, and any other type is a 400. A file sent as `video/html` was saved as an HTML page, which could run scripts on the site
+
 ## 6.0.0
 
 ### Breaking changes in 6.0.0

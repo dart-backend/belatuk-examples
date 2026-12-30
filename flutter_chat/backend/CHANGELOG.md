@@ -6,6 +6,10 @@
 
 * Requires Dart 3.14 or later, and the latest versions of its packages
 
+### Fixes in 6.1.0
+
+* **Server:** A `sign_in` or `message` with a value of the wrong type, such as a number as the name, is answered with an error event, where it stopped the server
+
 ## 6.0.0
 
 ### Breaking changes in 6.0.0

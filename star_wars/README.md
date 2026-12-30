@@ -24,4 +24,6 @@ A graphQL application build with Angel 3 framework.
     dart bin/prod.dart
     ```
 
+    This runs in production, unless the `ANGEL_ENV` environment variable is set. GraphiQL and the static files of `web/` are not served in production: use `bin/dev.dart`, or run `ANGEL_ENV=development dart bin/prod.dart`, to have them. Set `ANGEL_ENV` in the environment of the process, as one in `config/.env` does not choose the environment.
+
 4. Open `http://localhost:3000` in a browser

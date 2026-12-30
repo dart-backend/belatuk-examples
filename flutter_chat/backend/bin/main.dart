@@ -26,13 +26,27 @@ void main() async {
       } on FormatException catch (e) {
         socket.sendError(AngelHttpException.badRequest(message: e.message));
         return null;
+      } on TypeError {
+        // A value of another type than the field's, e.g. a number as a name.
+        socket.sendError(
+          AngelHttpException.badRequest(message: 'Invalid data.'),
+        );
+        return null;
       }
     }
 
     // Let everyone know when the user signs on.
     socket.on['sign_in'].listen((data) {
       if (!req.container!.has<User>()) {
-        var user = parse(UserSerializer.fromMap, data);
+        var user = parse((map) {
+          var user = UserSerializer.fromMap(map);
+          // An avatar that is not base64 text is read as null, and a user
+          // without one cannot be sent to the clients.
+          if (user.avatarBytes == null) {
+            throw FormatException("Invalid field 'avatar_bytes' on User.");
+          }
+          return user;
+        }, data);
         if (user == null) return;
         req.container!.registerSingleton(user);
         socket.send('signed_in', user);
