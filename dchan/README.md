@@ -37,7 +37,7 @@ PostgreSQL 16 or later is required.
 2. Set these environment variables, or write them to `config/.env`, which is not committed, as `NAME='value'` lines. Keep the single quotes: without them, a value is cut at a `#`, and a `$` in it is replaced. The value itself cannot have a single quote:
 
     * `DCHAN_DB_PASSWORD`: the password of the database user
-    * `DCHAN_HASH_SECRET`: a long random text, e.g. of `openssl rand -base64 32`, that the hashes of users are made with. Keep it secret, and do not change it, or the hash of every user changes. It is required in production
+    * `DCHAN_HASH_SECRET`: a long random text, e.g. of `openssl rand -base64 32`, that the hashes of users are made with. Keep it secret, and do not change it, or the hash of every user changes. It is required in production. In development, without it, each instance of the server makes a key of its own, so run a single one with `dart bin/prod.dart -j 1`, or `bin/dev.dart`
 
     To use a different database or username, or another number of connections, update `config/default.yaml` file. `DCHAN_DB_HOST`, in the environment only, sets the host of the database.
 

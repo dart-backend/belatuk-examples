@@ -55,7 +55,7 @@ Post _summarize(Post post) {
     var names = post.attachments.map((a) => a.filename).join(', ');
     return post.copyWith(text: '${post.attachments.length} File(s) - [$names]');
   }
-  if (text.length <= excerptLength) return post;
+  if (text.runes.length <= excerptLength) return post;
   // By rune, so that a character such as an emoji is not cut in half.
   var excerpt = String.fromCharCodes(text.runes.take(excerptLength));
   return post.copyWith(text: '$excerpt…');
@@ -121,10 +121,34 @@ String _loadHashSecret(Angel app) {
   }
   app.logger.warning(
     'DCHAN_HASH_SECRET is not set: using a random key, so the hashes of users '
-    'change when the server restarts.',
+    'change when the server restarts, and each instance of the server has its '
+    'own. Set it, or run a single instance with `-j 1`.',
   );
   var random = Random.secure();
   return base64.encode([for (var i = 0; i < 32; i++) random.nextInt(256)]);
+}
+
+/// Loads the replies to the post [id], and the replies to them, oldest first.
+///
+/// Since version 6.1.0 a reply to a comment is saved as one to its thread, but
+/// earlier ones refer to the comment. It makes a query for each level of them.
+Future<List<Post>> _loadReplies(QueryExecutor executor, int id) async {
+  // A post is only added once, as earlier versions did not check what a reply
+  // refers to: two posts may be replies to each other.
+  var ids = {id};
+  var replies = <Post>[];
+  var parents = [id];
+  while (parents.isNotEmpty) {
+    var query = PostQuery()..where!.inReplyTo.isIn(parents);
+    parents = [];
+    for (var reply in await query.get(executor)) {
+      var replyId = int.parse(reply.id!);
+      if (!ids.add(replyId)) continue;
+      replies.add(reply);
+      parents.add(replyId);
+    }
+  }
+  return replies..sort((a, b) => int.parse(a.id!).compareTo(int.parse(b.id!)));
 }
 
 /// Serves the assets and the uploads.
@@ -200,11 +224,11 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
         if (body['in_reply_to'] is int) {
           params['in_reply_to'] = body['in_reply_to'];
         }
-        params['text'] = body['text']?.toString();
+        params['text'] = body['text']?.toString().replaceAll('\x00', '');
 
         // Refused, rather than posted as a new thread.
-        if (replyField.isNotEmpty &&
-            (int.tryParse(replyField) ?? _maxId + 1) > _maxId) {
+        var replyId = int.tryParse(replyField) ?? 0;
+        if (replyField.isNotEmpty && (replyId < 1 || replyId > _maxId)) {
           params.remove('in_reply_to');
           throw FormatException(
             'The post you reply to is not valid. Submit again to start a new '
@@ -224,6 +248,16 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
           for (var file in req.uploadedFiles ?? <UploadedFile>[])
             if (file.filename?.isNotEmpty ?? false) file,
         ];
+
+        // PostgreSQL cannot store a NUL character in a text.
+        if ([
+          body['text']?.toString() ?? '',
+          for (var file in uploads) file.filename!,
+        ].any((text) => text.contains('\x00'))) {
+          throw FormatException(
+            'The text and the names of files cannot have a NUL character.',
+          );
+        }
 
         // Refused before the post is saved, as the column is a varchar(255).
         if (uploads.any((file) => file.filename!.length > 255)) {
@@ -245,13 +279,17 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
         }
 
         // If this is a reply, the referenced post must exist. A reply to a
-        // comment is one to its thread, as only a thread shows its replies.
-        var inReplyTo = int.tryParse(body['in_reply_to']?.toString() ?? '-1')!;
-        var referenceId = inReplyTo;
-        while (referenceId > -1) {
+        // comment is one to its thread, whose page shows all of them.
+        var inReplyTo = -1;
+        var referenceId = replyField.isEmpty ? -1 : replyId;
+        // Earlier versions did not check this, so what a comment refers to may
+        // not exist, or be a reply to it: then stop at the comment.
+        var referenceIds = <int>{};
+        while (referenceId > -1 && referenceIds.add(referenceId)) {
           var query = PostQuery()..where!.id.equals(referenceId);
           var reference = await query.getOne(executor);
           if (!reference.isPresent) {
+            if (inReplyTo > -1) break;
             params.remove('in_reply_to');
             throw FormatException(
               'The post you reply to does not exist. Submit again to start a '
@@ -364,13 +402,7 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
 
       var post = optPost.value;
 
-      List<Post> comments;
-      if (post.inReplyTo != -1) {
-        comments = [];
-      } else {
-        var query = PostQuery()..where!.inReplyTo.equals(int.parse(post.id!));
-        comments = await query.get(executor);
-      }
+      var comments = await _loadReplies(executor, id);
 
       await res.render('post', {
         'comments': comments,

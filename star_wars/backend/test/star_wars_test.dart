@@ -48,6 +48,8 @@ void main() {
     await start('production');
     await post('/api/droids', {'name': 'R2-D2'});
     expect(await heroTypes(), {'Droid', 'Human'});
+    // An episode of null is as none.
+    expect(await heroTypes('(ep: null)'), {'Droid', 'Human'});
   });
 
   test('a hero of an episode appears in it', () async {

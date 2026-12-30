@@ -19,6 +19,7 @@
 * **Server:** The README and the comments tell to run `bin/prod.dart` with `-j 1`, as each instance of the server has its own data in memory
 * **GraphQL:** The `hero` query works when the `appears_in` of a character is missing or not a list, where it failed for everyone
 * **GraphQL:** The `hero` query can return a droid, where it failed as it could not tell it from a human
+* **GraphQL:** The `hero` query with an `ep` of `null` returns any hero, as without it, where it returned none
 * **Configuration:** Removed the `jwt_secret` keys, which nothing used. Do not use them in an app, as they are public
 
 ## 6.0.0

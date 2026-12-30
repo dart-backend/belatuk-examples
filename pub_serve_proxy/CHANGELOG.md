@@ -14,6 +14,7 @@
 ### Fixes in 6.1.0
 
 * **README:** The commands use `dart run`, as the SDK no longer has a `pub` command
+* **README:** Tells that the proxy leaves out the query of a request, as `angel3_proxy` 10.1.1 does
 
 ## 6.0.0
 

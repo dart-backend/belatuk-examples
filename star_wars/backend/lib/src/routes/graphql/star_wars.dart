@@ -141,7 +141,7 @@ GraphQLFieldResolver randomHeroResolver(
         {...human as Map, '__typename': 'Human'},
     ];
 
-    if (args.containsKey('ep')) {
+    if (args['ep'] != null) {
       allHeroes = allHeroes.where((hero) {
         // The REST API takes any JSON, so it may be missing, or not a list.
         var episodes = hero['appears_in'];

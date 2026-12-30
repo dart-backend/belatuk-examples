@@ -13,12 +13,17 @@ class MemoryExecutor extends QueryExecutor {
 
   static final _condition = RegExp(
     r'"?(id|in_reply_to|user_hash|post_id)"?\s*(=|IN)\s*'
-    r'\(?\s*(@\w+|-?\d+)',
+    r'\(?\s*(@\w+|-?\d+(?:, -?\d+)*)',
   );
 
   var posts = <Map<String, dynamic>>[];
   var attachments = <Map<String, dynamic>>[];
   var _lastId = 0;
+
+  /// Adds a post as a version before 6.1.0 did, which did not check that the
+  /// post [inReplyTo] exists, or is a thread.
+  void addOldPost(String text, {int inReplyTo = -1}) =>
+      posts.add({'id': ++_lastId, 'text': text, 'in_reply_to': inReplyTo});
 
   @override
   Dialect get dialect => const PostgreSQLDialect();
@@ -64,12 +69,12 @@ class MemoryExecutor extends QueryExecutor {
     var condition = _condition.firstMatch(query.split('WHERE').last);
     if (condition == null) throw UnsupportedError(query);
     var operand = condition[3]!;
-    var value = operand.startsWith('@')
-        ? substitutionValues[operand.substring(1)]
-        : operand;
+    var values = operand.startsWith('@')
+        ? ['${substitutionValues[operand.substring(1)]}']
+        : operand.split(', ');
     return [
       for (var row in table)
-        if ('${row[condition[1]]}' == '$value') toRow(row),
+        if (values.contains('${row[condition[1]]}')) toRow(row),
     ];
   }
 }

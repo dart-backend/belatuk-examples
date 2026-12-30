@@ -30,6 +30,9 @@
 * **Posts:** A post is only saved if all of its files are, where one that failed left the post without them
 * **Posts:** A form that is refused keeps its text, and the post it replies to, where the reply could become a new thread
 * **Posts:** A reply to a comment is added to its thread, where it was not shown anywhere, and a reply to a post that does not exist is a 400
+* **Posts:** The replies to comments that were posted before are shown in their thread, and on the page of the comment
+* **Posts:** A text or a file name with a NUL character is a 400, as PostgreSQL cannot store it
+* **Dependencies:** `crypto`, `http_parser` and `path`, which the example uses, are declared
 * **Posts:** A form that cannot be read is a 400, where it was a server error
 * **Uploads:** A file name longer than 255 characters is a 400, where the post was saved without its file
 * **Posts:** A post can have 10,000 characters, where more than 255 was a server error, and the lists of posts show the first 200

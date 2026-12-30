@@ -106,6 +106,22 @@ void main() {
       expect(body, contains('&#47;post&#47;1'));
     });
 
+    test('of the length of an excerpt are shown as they are', () async {
+      await post({'text': '😀' * excerptLength});
+      var body = (await get('/')).body;
+      expect('😀'.allMatches(body), hasLength(excerptLength));
+      expect(body, isNot(contains('…')));
+    });
+
+    test('cannot have a NUL character', () async {
+      expect((await post({'text': 'a\x00b'})).statusCode, 400);
+      expect(
+        (await post({'text': 'a'}, {'a\x00.png': 'image'})).statusCode,
+        400,
+      );
+      expect(executor.posts, isEmpty);
+    });
+
     test('show a keyed hash of the user', () async {
       await post({'text': 'hi', 'user_hash': 'sunshine'});
       var hash = hashUser('sunshine', 'secret');
@@ -148,9 +164,43 @@ void main() {
         var response = await post({'text': 'my text', 'in_reply_to': id});
         expect(response.statusCode, 400);
         expect(response.body, contains('my text</textarea>'));
+        // So that it can be submitted again, as a new thread.
+        expect(response.body, isNot(contains('name="in_reply_to"')));
         expect(executor.posts, isEmpty);
       });
     }
+  });
+
+  group('replies of before version 6.1.0', () {
+    test('to a comment are shown in its thread, and on its page', () async {
+      executor
+        ..addOldPost('thread')
+        ..addOldPost('comment', inReplyTo: 1)
+        ..addOldPost('nested', inReplyTo: 2)
+        ..addOldPost('last', inReplyTo: 1);
+      List<String?> ids(String body) => [
+        for (var match in RegExp('id="comment-(\\d+)"').allMatches(body))
+          match[1],
+      ];
+      expect(ids((await get('/post/1')).body), ['1', '2', '3', '4']);
+      expect(ids((await get('/post/2')).body), ['2', '3']);
+    });
+
+    test('to each other can be read and replied to', () async {
+      executor
+        ..addOldPost('first', inReplyTo: 2)
+        ..addOldPost('second', inReplyTo: 1);
+      expect((await get('/post/1')).body, contains('second'));
+      var response = await post({'text': 'new', 'in_reply_to': '1'});
+      expect(response.statusCode, 302);
+      expect((await get('/post/1')).body, contains('new'));
+    });
+
+    test('to a post that does not exist can be replied to', () async {
+      executor.addOldPost('orphan', inReplyTo: 999);
+      var response = await post({'text': 'new', 'in_reply_to': '1'});
+      expect(response.headers['location'], endsWith('/post/1#comment-2'));
+    });
   });
 
   group('uploads', () {
