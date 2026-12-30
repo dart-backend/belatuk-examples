@@ -13,7 +13,7 @@ class PostMigration extends Migration {
       table.serial('id').primaryKey();
       table.timeStamp('created_at');
       table.timeStamp('updated_at');
-      table.varChar('text', length: 255);
+      table.declare('text', ColumnType.text);
       table.varChar('user_hash', length: 255);
       table.integer('in_reply_to');
     });

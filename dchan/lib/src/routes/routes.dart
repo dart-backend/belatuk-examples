@@ -40,6 +40,30 @@ String renderMarkdown(String text) => sanitizeHtml(
   markdown.markdownToHtml(text, extensionSet: markdown.ExtensionSet.gitHubWeb),
 );
 
+/// Serves the assets and the uploads.
+///
+/// Uploads of before version 6.1.0 kept any extension: only those of a known
+/// type are shown, and browsers download the others.
+class _AssetDirectory extends CachingVirtualDirectory {
+  final Directory uploadsDir;
+
+  _AssetDirectory(super.app, super.fileSystem, this.uploadsDir, {super.source});
+
+  @override
+  Future<bool> serveFile(
+    File file,
+    FileStat stat,
+    RequestContext req,
+    ResponseContext res,
+  ) {
+    if (p.isWithin(uploadsDir.path, file.path) &&
+        !mediaTypes.containsKey(p.extension(file.path).toLowerCase())) {
+      res.headers['content-disposition'] = 'attachment';
+    }
+    return super.serveFile(file, stat, req, res);
+  }
+}
+
 AngelConfigurer configureServer(FileSystem fileSystem) {
   return (Angel app) async {
     var executor = app.container.make<QueryExecutor>();
@@ -107,13 +131,23 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
           );
         } catch (_) {}
 
+        // A browser sends a file without a name when none was chosen.
+        var uploads = [
+          for (var file in req.uploadedFiles ?? <UploadedFile>[])
+            if (file.filename?.isNotEmpty ?? false) file,
+        ];
+
+        // Refused before the post is saved, as the column is a varchar(255).
+        if (uploads.any((file) => file.filename!.length > 255)) {
+          throw FormatException(
+            'The name of a file can have 255 characters at most.',
+          );
+        }
+
         // If there is no text, there must be at least one file.
         var text = body['text']?.toString().trim() ?? '';
-        if (text.isEmpty &&
-            (req.uploadedFiles == null || req.uploadedFiles?.isEmpty == true)) {
-          throw FormatException(
-            'Either a title or uploaded files are required.',
-          );
+        if (text.isEmpty && uploads.isEmpty) {
+          throw FormatException('Either text or uploaded files are required.');
         }
 
         // If this is a reply, the referenced post must exist.
@@ -151,11 +185,11 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
 
         // Upload the attachments, if any.
         var i = 0;
-        for (var attachment in req.uploadedFiles!) {
+        for (var attachment in uploads) {
           // Do not trust the extension or the content type that the client
           // sends: a file that is not of a known type is saved as `.bin`,
           // which browsers download rather than open.
-          var extension = p.extension(attachment.filename ?? '').toLowerCase();
+          var extension = p.extension(attachment.filename!).toLowerCase();
           var contentType = mediaTypes[extension];
           if (contentType == null) {
             extension = '.bin';
@@ -173,7 +207,7 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
           query.values
             ..postId = int.parse(post.value.id!)
             ..contentTypeString = contentType
-            ..filename = attachment.filename ?? 'unknown'
+            ..filename = attachment.filename
             ..index = i++
             ..path = p.relative(file.path, from: webDir.path)
             ..sizeInBytes = await file.length()
@@ -251,7 +285,7 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
     });
 
     // Serve the assets
-    var vDir = CachingVirtualDirectory(app, fileSystem, source: webDir);
+    var vDir = _AssetDirectory(app, fileSystem, uploadsDir, source: webDir);
     app.fallback(vDir.handleRequest);
 
     app.fallback(

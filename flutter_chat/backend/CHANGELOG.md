@@ -9,6 +9,7 @@
 ### Fixes in 6.1.0
 
 * **Server:** A `sign_in` or `message` with a value of the wrong type, such as a number as the name, is answered with an error event, where it stopped the server
+* **Server:** A `message` whose `image_bytes` is not base64 text is answered with an error event, where it was sent without its image
 
 ## 6.0.0
 

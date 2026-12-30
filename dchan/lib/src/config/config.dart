@@ -5,6 +5,7 @@ import 'package:angel3_framework/angel3_framework.dart';
 import 'package:angel3_jael/angel3_jael.dart';
 import 'package:file/file.dart';
 
+import 'members.dart';
 import 'plugins/plugins.dart' as plugins;
 
 /// This is a perfect place to include configuration and load plug-ins.
@@ -25,7 +26,9 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
     // Configure our application to render Jael templates from the `views/` directory.
     //
     // See: https://github.com/angel-dart/jael
-    await app.configure(jael(fileSystem.directory('views')));
+    await app.configure(
+      jael(fileSystem.directory('views'), memberResolver: readModelMember),
+    );
 
     // Apply another plug-ins, i.e. ones that *you* have written.
     //

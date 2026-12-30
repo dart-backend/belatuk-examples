@@ -9,7 +9,10 @@ COPY ./web /app/web
 COPY ./*.yaml /app/
 
 WORKDIR /app
-RUN dart pub upgrade
+
+# The example is part of a pub workspace, whose root is not in the image, so
+# resolve it alone.
+RUN sed -i '/^resolution: workspace/d' pubspec.yaml && dart pub get
 
 # Optionally build generated sources.
 # RUN pub run build_runner build

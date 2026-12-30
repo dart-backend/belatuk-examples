@@ -8,6 +8,10 @@ import 'schema.dart';
 Future<void> configureServer(Angel app) async {
   // Create standard Angel services. Note that these will also *automatically* be
   // exposed via a REST API as well.
+  //
+  // A `MapService` keeps its data in the memory of one instance of the server,
+  // so run `bin/prod.dart` with `-j 1`. To run more instances, use a service of
+  // a database, which they share.
   Map<String, HookedService> services = {};
   services['droidService'] = app.use('/api/droids', MapService());
   services['humanService'] = app.use('/api/humans', MapService());

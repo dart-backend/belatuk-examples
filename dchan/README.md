@@ -40,6 +40,10 @@ PostgreSQL 16 or later is required.
 
     Like `bin/prod.dart`, it uses `config/production.yaml` over `config/default.yaml`, unless the `ANGEL_ENV` environment variable is set. If `config/development.yaml` has a database of its own, create the tables that `bin/dev.dart` uses with `ANGEL_ENV=development dart bin/migrate.dart up`. Set `ANGEL_ENV` in the environment of the process, as one in `config/.env` does not choose the environment.
 
+    The commands that delete data, `refresh`, `reset` and `rollback`, only run when `ANGEL_ENV` is set.
+
+    When upgrading an existing board, run `dart bin/migrate.dart up` again: it lets posts be longer than 255 characters.
+
 ## For Development and Production
 
 1. Open a terminal and run the following command

@@ -59,7 +59,15 @@ void main() async {
       if (req.container!.has<User>()) {
         // Make sure they are signed in
         var user = req.container!.make<User>();
-        var message = parse(MessageSerializer.fromMap, data);
+        var message = parse((map) {
+          var message = MessageSerializer.fromMap(map);
+          // As with an avatar, an image that is not base64 text is read as
+          // null: tell the sender, rather than drop the image.
+          if (map['image_bytes'] != null && message.imageBytes == null) {
+            throw FormatException("Invalid field 'image_bytes' on Message.");
+          }
+          return message;
+        }, data);
         if (message == null) return;
 
         // Attach user info to the message

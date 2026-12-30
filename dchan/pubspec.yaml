@@ -20,6 +20,7 @@ dependencies:
   angel3_validate: ^10.1.0
   angel3_hot: ^10.1.1
   angel3_migration_runner: ^10.3.1
+  jael3: ^10.1.0
   belatuk_pretty_logging: ^7.0.0
   postgres: ^3.9.0
   filesize: ^2.0.1

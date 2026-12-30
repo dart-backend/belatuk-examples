@@ -5,7 +5,7 @@
       <div class="ui three stackable cards" if=videos.isNotEmpty>
         <a for-each=videos as="video" class="ui card" href="/watch/" + video.id>
             <div class="image">
-                <video src="/uploads/" + video.filePath style="max-width: 100%"></video>
+                <video src="/uploads/" + video.file_path style="max-width: 100%"></video>
             </div>
             <div class="content">
                 <div class="header">{{ video.title }}</div>

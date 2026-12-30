@@ -8,7 +8,8 @@
 
 ### Fixes in 6.1.0
 
-* **Uploads:** Only MP4, MPEG, Ogg, QuickTime, WebM, Matroska and AVI videos can be uploaded, and any other type is a 400. A file sent as `video/html` was saved as an HTML page, which could run scripts on the site
+* **Uploads:** Only MP4, M4V, MPEG, Ogg, QuickTime, WebM, Matroska and AVI videos can be uploaded, and any other type is a 400. A file sent as `video/html` was saved as an HTML page, which could run scripts on the site. Files uploaded before that are not of these types are downloaded, rather than opened
+* **Home page:** The videos are shown, where their address was `/uploads/null`
 
 ## 6.0.0
 

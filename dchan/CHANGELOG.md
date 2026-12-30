@@ -6,6 +6,8 @@
 
 * **Breaking:** Requires PostgreSQL 16 or later, as `angel3_orm_postgres` 10.3 does
 * **Breaking:** `bin/migrate.dart` uses `config/production.yaml` when `ANGEL_ENV` is not set, as `bin/prod.dart` does, where it used `config/development.yaml`. Set `ANGEL_ENV=development` to migrate a separate development database
+* **Breaking:** `bin/migrate.dart` only runs `refresh`, `reset` and `rollback`, which delete data, when `ANGEL_ENV` is set
+* **Breaking:** Run `dart bin/migrate.dart up` when upgrading an existing board, so that its posts can be longer than 255 characters
 * **Breaking:** `ANGEL_ENV` must be set in the environment of the process. One in `config/.env` no longer chooses the configuration file
 
 ### New in 6.1.0
@@ -18,7 +20,12 @@
 * **Server:** `bin/prod.dart` is compiled to a native executable with `dart build cli`, as `dart compile exe` does not support the SQLite library that `angel3_migration_runner` depends on
 * **Migrations:** `bin/migrate.dart` and `bin/prod.dart` use the same database, and the migration prints which configuration it uses
 * **Posts:** The HTML of a post is sanitized, so a post can no longer run scripts in the browsers of its readers
-* **Uploads:** Only known image, audio and video files keep their extension and are shown in a post. Any other file, such as an HTML page or an SVG image, is saved as `.bin` and can only be downloaded, so it cannot run scripts on the board
+* **Uploads:** Only known image, audio and video files keep their extension and are shown in a post. Any other file, such as an HTML page or an SVG image, is saved as `.bin` and can only be downloaded, so it cannot run scripts on the board. Those uploaded before are downloaded too, rather than opened
+* **Uploads:** A file name longer than 255 characters is a 400, where the post was saved without its file
+* **Posts:** A post can be longer than 255 characters, where it was a server error
+* **Posts:** A post without text or a file is a 400, and a post of text only no longer gets an empty attachment
+* **Pages:** Posts show their date, user, images, audio and video, and the links of the board and of a user's posts work. The templates could not read these without a reflector
+* **Docker:** The image can be built with `docker build` in this directory, where it failed as the example is part of a pub workspace
 
 ## 6.0.0
 
