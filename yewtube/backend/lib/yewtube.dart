@@ -7,11 +7,60 @@ import 'package:angel3_jael/angel3_jael.dart';
 import 'package:angel3_static/angel3_static.dart';
 import 'package:angel3_validate/server.dart';
 import 'package:collection/collection.dart' show IterableExtension;
+import 'package:file/file.dart';
 import 'package:file/local.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import 'video.dart';
+
+/// The types of video that can be uploaded, and the extensions of their files.
+///
+/// The client chooses the content type it sends, and files are served by their
+/// extension: were it taken from the content type, a `video/html` would be
+/// served as a page, whose scripts run on this site.
+///
+/// Browsers take the content type from the operating system, so a format may
+/// have more than one.
+const Map<String, String> videoExtensions = {
+  'video/avi': '.avi',
+  'video/matroska': '.mkv',
+  'video/mp4': '.mp4',
+  'video/mpeg': '.mpeg',
+  'video/ogg': '.ogv',
+  'video/quicktime': '.mov',
+  'video/vnd.avi': '.avi',
+  'video/webm': '.webm',
+  'video/x-m4v': '.m4v',
+  'video/x-matroska': '.mkv',
+  'video/x-msvideo': '.avi',
+};
+
+/// The largest video that can be uploaded: 100 MB, as the framework only allows
+/// 10 MB by default. An upload is held in memory while it is handled, so mind
+/// the memory of the server before raising it.
+const int maxUploadSize = 100 * 1024 * 1024;
+
+/// Serves the uploaded videos.
+///
+/// Uploads of before version 6.1.0 may be of any type: browsers download those
+/// that are not videos, rather than open them.
+class _VideoDirectory extends VirtualDirectory {
+  _VideoDirectory(super.app, super.fileSystem, {super.source});
+
+  @override
+  Future<bool> serveFile(
+    File file,
+    FileStat stat,
+    RequestContext req,
+    ResponseContext res,
+  ) {
+    if (!videoExtensions.containsValue(p.extension(file.path))) {
+      res.headers['content-disposition'] = 'attachment';
+    }
+    return super.serveFile(file, stat, req, res);
+  }
+}
 
 Future<void> configureServer(Angel app) async {
   // Load app configuration
@@ -66,6 +115,11 @@ Future<void> configureServer(Angel app) async {
   app.post(
     '/upload',
     chain([
+      // Before the validator, which reads the body.
+      (req, res) {
+        req.maxBodySize = maxUploadSize;
+        return true;
+      },
       validate(
         Validator({
           requireFields(['title', 'description']): isNonEmptyString,
@@ -81,19 +135,21 @@ Future<void> configureServer(Angel app) async {
           throw AngelHttpException.badRequest(message: 'Missing video file.');
         }
 
+        var extension = videoExtensions[file.contentType.mimeType];
+
+        if (extension == null) {
+          throw AngelHttpException.badRequest(
+            message: 'Unsupported type of video: ${file.contentType.mimeType}.',
+          );
+        }
+
         // Fetch the validated data from the body
         var title = req.bodyAsMap['title'] as String?;
         var description = req.bodyAsMap['description'] as String?;
 
-        // Assume that for a video of type video/x, the extension is .x
-        var filePath = p.setExtension(
-          uuid.v4(),
-          '.${file.contentType.subtype}',
-        );
+        var filePath = '${uuid.v4()}$extension';
 
-        // Pipe the video into the corresponding file.
         var videoFile = uploadDir.childFile(filePath);
-        await file.data.pipe(videoFile.openWrite());
 
         // Create a new video.
         var stamp = DateTime.now();
@@ -106,8 +162,16 @@ Future<void> configureServer(Angel app) async {
           updatedAt: stamp,
         );
 
-        // Insert it into the "database"
-        video = await service.create(video);
+        try {
+          await file.data.pipe(videoFile.openWrite());
+
+          // Insert it into the "database"
+          video = await service.create(video);
+        } catch (_) {
+          // Do not keep a file that no video refers to.
+          if (await videoFile.exists()) await videoFile.delete();
+          rethrow;
+        }
 
         // Redirect to the watch page
         await res.redirect('/watch/${video.id}');
@@ -128,7 +192,7 @@ Future<void> configureServer(Angel app) async {
   };
 
   // Static file server
-  var vDir = VirtualDirectory(app, fs, source: fs.directory('web'));
+  var vDir = _VideoDirectory(app, fs, source: fs.directory('web'));
   app.fallback(vDir.handleRequest);
 
   // Throw a 404 when page is not found

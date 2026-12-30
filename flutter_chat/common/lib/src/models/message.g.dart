@@ -83,6 +83,30 @@ class MessageDecoder extends Converter<Map, Message> {
 class MessageSerializer extends Codec<Message, Map> {
   const MessageSerializer();
 
+  /// The name of the JSON Schema of [Message].
+  static const String schemaName = 'Message';
+
+  /// The JSON Schema of the map that [toMap] writes of [Message], whose
+  /// models are `$ref`s to `#/components/schemas`.
+  static const Map<String, dynamic> jsonSchema = {
+    'type': 'object',
+    'properties': {
+      'user': {'\$ref': '#/components/schemas/User'},
+      'image_bytes': {
+        'type': ['string', 'null'],
+        'contentEncoding': 'base64',
+      },
+      'text': {
+        'type': ['string', 'null'],
+      },
+      'timestamp': {
+        'type': ['string', 'null'],
+        'format': 'date-time',
+      },
+    },
+    'required': ['user'],
+  };
+
   @override
   MessageEncoder get encoder => const MessageEncoder();
 
@@ -118,12 +142,24 @@ class MessageSerializer extends Codec<Message, Map> {
     );
   }
 
+  /// Adds the JSON Schema of [Message], and those of the models it
+  /// holds, to [schemas], by name.
+  static void addJsonSchemas(Map<String, Map<String, dynamic>> schemas) {
+    if (schemas.containsKey(schemaName)) return;
+    schemas[schemaName] = jsonSchema;
+    UserSerializer.addJsonSchemas(schemas);
+  }
+
   static Map<String, dynamic> toMap(_Message? model) {
     if (model == null) {
       throw FormatException("Required field [model] cannot be null");
     }
+    if (model.user == null) {
+      throw FormatException("Missing required field 'user' on Message.");
+    }
+
     return {
-      'user': UserSerializer.toMap(model.user),
+      'user': model.user == null ? null : UserSerializer.toMap(model.user),
       'image_bytes': model.imageBytes != null
           ? base64.encode(model.imageBytes!)
           : null,

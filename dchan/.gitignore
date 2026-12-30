@@ -90,3 +90,6 @@ logs/
 server_log.txt
 
 web/uploads/
+
+# Holds secrets
+config/.env

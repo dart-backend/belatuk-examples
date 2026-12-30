@@ -2,6 +2,7 @@ name: custom_bulma
 description: Custom Bulma CSS Builder
 version: 1.0.0
 environment:
-  sdk: ">=3.13.0 <4.0.0"
+  sdk: ">=3.14.0 <4.0.0"
 dev_dependencies:
-  sass: ^1.63.0
+  # Bulma 1.0.1, in `bulma/`, does not compile with Sass 2.
+  sass: ^1.109.0

@@ -1,5 +1,19 @@
 # Default server configuration.
+#
+# A value that starts with `$` is read from the environment, or from
+# `config/.env`, which must not be committed.
+
+# The key that the hashes of users are made with. Keep it secret, and do not
+# change it: the hash of every user would change too.
+user_hash_secret: $DCHAN_HASH_SECRET
+
 postgres:
+  # `DCHAN_DB_HOST` in the environment overrides it, e.g. for a container.
+  host: localhost
   database_name: dchan_db
   username: dchan
-  password: Dchan@1970
+  password: $DCHAN_DB_PASSWORD
+  # Of each instance of the server: `bin/prod.dart` runs one for each processor,
+  # unless `-j` is given. All of them together must stay below the
+  # `max_connections` of PostgreSQL, 100 by default.
+  max_connections: 5

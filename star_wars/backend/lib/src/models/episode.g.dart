@@ -11,4 +11,5 @@ final GraphQLEnumType<String> episodeGraphQLType = enumTypeFromStrings(
   'Episode',
   const ['NEWHOPE', 'EMPIRE', 'JEDI'],
   description: 'The episodes of the Star Wars original trilogy.',
+  inDeclarationOrder: true,
 );

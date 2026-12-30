@@ -6,7 +6,7 @@
                 <label for="file">File:</label>
                 <div class="ui left icon input">
                     <i class="upload icon"></i>
-                    <input type="file" accept="video/*" type="text" id="file" name="file">
+                    <input type="file" accept=".avi,.m4v,.mkv,.mov,.mp4,.mpeg,.mpg,.ogv,.webm" type="text" id="file" name="file">
                 </div>
             </div>
             <div class="required field">

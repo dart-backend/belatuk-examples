@@ -132,21 +132,22 @@ GraphQLFieldResolver randomHeroResolver(
   Random rnd,
 ) {
   return (_, args) async {
-    var allHeroes = [];
-    var allDroids = await droidService.index();
-    var allHumans = await humansService.index();
-    allHeroes
-      ..addAll(allDroids)
-      ..addAll(allHumans);
+    // A hero is a union of both types. The characters are maps, which do not
+    // tell their type, so name it for GraphQL.
+    var allHeroes = [
+      for (var droid in await droidService.index() as Iterable)
+        {...droid as Map, '__typename': 'Droid'},
+      for (var human in await humansService.index() as Iterable)
+        {...human as Map, '__typename': 'Human'},
+    ];
 
-    // Ignore the annoying cast here, hopefully Dart 2 fixes cases like this
-    allHeroes = allHeroes
-        .where(
-          (m) =>
-              !args.containsKey('ep') ||
-              (m['appears_in'].contains(args['ep']) as bool),
-        )
-        .toList();
+    if (args['ep'] != null) {
+      allHeroes = allHeroes.where((hero) {
+        // The REST API takes any JSON, so it may be missing, or not a list.
+        var episodes = hero['appears_in'];
+        return episodes is List && episodes.contains(args['ep']);
+      }).toList();
+    }
 
     return allHeroes.isEmpty ? null : allHeroes[rnd.nextInt(allHeroes.length)];
   };

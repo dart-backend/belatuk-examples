@@ -2,7 +2,7 @@ name: angel3_examples
 
 publish_to: none
 environment:
-  sdk: '>=3.13.0 <4.0.0'
+  sdk: '>=3.14.0 <4.0.0'
 
 # The examples, resolved together as a pub workspace, which melos manages.
 workspace:
@@ -16,7 +16,7 @@ workspace:
   - yewtube/backend
 
 dependencies:
-  melos: ^8.10.0
+  melos: ^8.11.1
 
 melos:
   # scripts:

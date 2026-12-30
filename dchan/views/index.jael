@@ -5,7 +5,7 @@
       <ul for-each=posts as="post">
          <li>
             <a if=post.inReplyTo == -1 href="/post/" + post.id>{{ post.text }}</a>
-            <a if=post.inReplyTo != -1 href="/post/" + post.inReplyTo + "/#comment" + post.id>{{ post.text }}</a>
+            <a if=post.inReplyTo != -1 href="/post/" + post.inReplyTo + "#comment-" + post.id>{{ post.text }}</a>
          </li>
       </ul>
    </block>

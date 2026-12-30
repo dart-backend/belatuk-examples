@@ -12,7 +12,7 @@ A collection of thoroughly-commented example projects build with Angel3 framewor
 
 ## Setup
 
-The examples use Angel3 10 and Dart 3.13 or later. They are a [pub workspace](https://dart.dev/tools/pub/workspaces), managed with [melos](https://melos.invertase.dev) 8, whose configuration is in the root `pubspec.yaml`, and are resolved together:
+The examples use Angel3 10 and Dart 3.14 or later (Flutter 3.50 or later for the Flutter app). They are a [pub workspace](https://dart.dev/tools/pub/workspaces), managed with [melos](https://melos.invertase.dev) 8, whose configuration is in the root `pubspec.yaml`, and are resolved together:
 
 ```bash
 dart pub get

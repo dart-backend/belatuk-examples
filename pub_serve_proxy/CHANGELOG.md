@@ -1,5 +1,21 @@
 # Change Log
 
+## 6.1.0
+
+### Breaking changes in 6.1.0
+
+* **Breaking:** The proxy to the development server needs `ANGEL_ENV=development`, as `angel3_production` 10.3 runs in production mode by default
+
+### New in 6.1.0
+
+* Requires Dart 3.14 or later, and the latest versions of its packages
+* The example has tests, run with `dart test`
+
+### Fixes in 6.1.0
+
+* **README:** The commands use `dart run`, as the SDK no longer has a `pub` command
+* **README:** Tells that the proxy leaves out the query of a request, as `angel3_proxy` 10.1.1 does
+
 ## 6.0.0
 
 ### Breaking changes in 6.0.0

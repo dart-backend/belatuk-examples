@@ -7,4 +7,5 @@ test/
 build/
 .analysis-options
 .packages
-*.g.dart
+config/.env
+web/uploads/

@@ -13,7 +13,7 @@ class PostMigration extends Migration {
       table.serial('id').primaryKey();
       table.timeStamp('created_at');
       table.timeStamp('updated_at');
-      table.varChar('text', length: 255);
+      table.declare('text', ColumnType.text);
       table.varChar('user_hash', length: 255);
       table.integer('in_reply_to');
     });
@@ -346,6 +346,41 @@ class PostDecoder extends Converter<Map, Post> {
 class PostSerializer extends Codec<Post, Map> {
   const PostSerializer();
 
+  /// The name of the JSON Schema of [Post].
+  static const String schemaName = 'Post';
+
+  /// The JSON Schema of the map that [toMap] writes of [Post], whose
+  /// models are `$ref`s to `#/components/schemas`.
+  static const Map<String, dynamic> jsonSchema = {
+    'type': 'object',
+    'properties': {
+      'id': {
+        'type': ['string', 'null'],
+      },
+      'created_at': {
+        'type': ['string', 'null'],
+        'format': 'date-time',
+      },
+      'updated_at': {
+        'type': ['string', 'null'],
+        'format': 'date-time',
+      },
+      'text': {
+        'type': ['string', 'null'],
+      },
+      'user_hash': {
+        'type': ['string', 'null'],
+      },
+      'in_reply_to': {
+        'type': ['integer', 'null'],
+      },
+      'attachments': {
+        'type': 'array',
+        'items': {'\$ref': '#/components/schemas/Attachment'},
+      },
+    },
+  };
+
   @override
   PostEncoder get encoder => const PostEncoder();
 
@@ -376,6 +411,14 @@ class PostSerializer extends Codec<Post, Map> {
             )
           : [],
     );
+  }
+
+  /// Adds the JSON Schema of [Post], and those of the models it
+  /// holds, to [schemas], by name.
+  static void addJsonSchemas(Map<String, Map<String, dynamic>> schemas) {
+    if (schemas.containsKey(schemaName)) return;
+    schemas[schemaName] = jsonSchema;
+    AttachmentSerializer.addJsonSchemas(schemas);
   }
 
   static Map<String, dynamic> toMap(_Post? model) {

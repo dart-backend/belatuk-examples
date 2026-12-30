@@ -9,6 +9,8 @@ part 'post.g.dart';
 @serializable
 @orm
 abstract class _Post extends Model {
+  // A `varchar`, the default, holds 255 characters only.
+  @Column(type: ColumnType.text)
   String? get text;
 
   String? get userHash;

@@ -1,5 +1,12 @@
 # Change Log
 
+## 6.1.0
+
+### New in 6.1.0
+
+* Requires Dart 3.14 or later (Flutter 3.50 or later), and the latest versions of its packages
+* The states of the connection have a widget test
+
 ## 6.0.0
 
 ### Breaking changes in 6.0.0

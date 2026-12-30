@@ -13,20 +13,20 @@
             <declare a=attachment link="/" + attachment.path>
                <b> {{ a.filename }} ({{ a.size }})</b>
                <br>
-               <switch value=a.contentType.type>
+               <switch value=a.mediaType>
                     <case value="image">
                         <a target="_blank" href=link>
-                            <img style="max-height: 5em" if=a.contentType.type == "image" src=link>
+                            <img style="max-height: 5em" if=a.mediaType == "image" src=link>
                         </a>
                     </case>
                     <case value="audio">
-                        <audio controls=true style="max-height: 15em" if=a.contentType.type == "audio" src=link></audio>
+                        <audio controls=true style="max-height: 15em" if=a.mediaType == "audio" src=link></audio>
                     </case>
                     <case value="video">
-                        <video controls=true style="max-height: 15em"  if=a.contentType.type == "video" src=link></video>
+                        <video controls=true style="max-height: 15em"  if=a.mediaType == "video" src=link></video>
                     </case>
                     <default>
-                        <a href=link>Download</a>
+                        <a href=link download=a.filename>Download</a>
                     </default>
                 </switch>
                 <br><br>
