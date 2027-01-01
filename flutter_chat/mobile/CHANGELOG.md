@@ -7,6 +7,10 @@
 * Requires Dart 3.14 or later (Flutter 3.50 or later), and the latest versions of its packages
 * The states of the connection have a widget test
 
+### Fixes in 6.1.0
+
+* **App:** Leaving the chat screen no longer fails with `Tried to modify a provider while the widget tree was building`, and a connection that is made or fails after that is ignored
+
 ## 6.0.0
 
 ### Breaking changes in 6.0.0
