@@ -58,10 +58,13 @@ class _ChatHomeState extends ConsumerState<ChatHome> {
     app
         ?.connect()
         .then((_) {
+          // The user may have left the chat while it was connecting.
+          if (!mounted) return;
           //setState(connect);
           ref.read(chatStateProvider.notifier).set(ChatState.isConnected);
         })
         .catchError((e, st) {
+          if (!mounted) return;
           //setState(setError);
           ref.read(chatStateProvider.notifier).set(ChatState.hasError);
           print(e);
@@ -72,10 +75,11 @@ class _ChatHomeState extends ConsumerState<ChatHome> {
   }
 
   @override
-  void deactivate() {
+  void dispose() {
+    // The state needs no reset: `chatStateProvider` is disposed of too, and
+    // Riverpod does not allow changing a provider here.
     app?.close();
-    ref.read(chatStateProvider.notifier).set(ChatState.isNotConnected);
-    super.deactivate();
+    super.dispose();
   }
 
   @override

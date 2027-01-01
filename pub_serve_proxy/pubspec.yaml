@@ -7,10 +7,10 @@ environment:
 resolution: workspace
 
 dependencies:
-  angel3_framework: ^10.6.0
+  angel3_framework: ^10.7.0
   angel3_production: ^10.3.0
-  angel3_proxy: ^10.1.1
-  angel3_static: ^10.1.1
+  angel3_proxy: ^10.2.0
+  angel3_static: ^10.1.2
   file: ^7.0.1
   http: ^1.7.0
 dev_dependencies:

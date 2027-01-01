@@ -26,8 +26,6 @@ A reverse proxy application build with `angel3_proxy` package serving contents f
 
 3. Open `http://localhost:3000` in a browser
 
-`angel3_proxy` 10.1.1 leaves out the query of the requests it sends: one to `/main.js?a=b` reaches the web server as `/main.js`.
-
 ## For Production
 
 1. In the first terminal, run the proxy server which listen on port 3000.

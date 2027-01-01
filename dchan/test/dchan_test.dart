@@ -130,6 +130,10 @@ void main() {
       expect((await get('/user/$hash')).body, contains('hi'));
     });
 
+    test('of a user whose hash has a NUL character are a 404', () async {
+      expect((await get('/user/a%00b')).statusCode, 404);
+    });
+
     test('that cannot be read are a 400', () async {
       var response = await http.post(
         url.resolve('/compose'),

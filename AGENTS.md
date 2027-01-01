@@ -55,7 +55,7 @@ Each example has a README with how to run it, usually `dart bin/main.dart`, or `
 ## Conventions
 
 - The examples teach: comments explain what and why for developers learning Angel3, and link to the Angel3 docs where useful. Prefer the simplest code that shows the feature.
-- Dependency constraints are aligned across the examples (e.g. `angel3_framework: ^10.6.0`, `lints: ^6.1.0`, `file: ^7.0.1`). An Angel3 upgrade bumps every `angel3_*` dependency, and the matching `belatuk_*`, `graphql_*2` and generator versions, in all examples together.
+- Dependency constraints are aligned across the examples (e.g. `angel3_framework: ^10.7.0`, `lints: ^6.1.0`, `file: ^7.0.1`). An Angel3 upgrade bumps every `angel3_*` dependency, and the matching `belatuk_*`, `graphql_*2` and generator versions, in all examples together.
 - Code that is copied into apps should be safe to copy: no secrets in code, no sensitive data in tokens or logs.
 - The servers run without a reflector (no `dart:mirrors`), so their `bin/prod.dart` compiles to a native executable: with `dart compile exe` in `star_wars`, and `dart build cli` in `dchan`, as `angel3_migration_runner` depends on `sqlite3`, whose build hook `dart compile` does not support; do not add controllers with `@Expose`, `ioc` or constructor injection without a `StaticReflector` (`angel3_container_generator`).
 

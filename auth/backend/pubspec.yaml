@@ -8,8 +8,8 @@ resolution: workspace
 
 dependencies:
   angel3_auth: ^10.4.0
-  angel3_framework: ^10.6.0
-  angel3_static: ^10.1.1
+  angel3_framework: ^10.7.0
+  angel3_static: ^10.1.2
   dbcrypt: ^2.0.0
   file: ^7.0.1
   logging: ^1.3.0

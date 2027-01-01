@@ -413,6 +413,8 @@ AngelConfigurer configureServer(FileSystem fileSystem) {
 
     app.get('/user/:hash', (req, res) async {
       var hash = req.params['hash'] as String;
+      // PostgreSQL fails on a NUL character in a text, and no hash has one.
+      if (hash.contains('\x00')) throw AngelHttpException.notFound();
       var query = PostQuery()..where!.userHash.equals(hash);
       var posts = await query.get(executor);
       await res.render('index', {

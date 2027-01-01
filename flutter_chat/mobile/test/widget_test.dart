@@ -17,6 +17,22 @@ void main() {
     await tester.pump(const Duration(minutes: 1));
   });
 
+  testWidgets('can be left while connected, and starts anew', (tester) async {
+    var container = ProviderContainer();
+    addTearDown(container.dispose);
+    Future<void> show(Widget child) => tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: child),
+    );
+
+    await show(const ChatApp());
+    container.read(chatStateProvider.notifier).set(ChatState.isConnected);
+    await tester.pump();
+    await show(const SizedBox());
+    await tester.pump(const Duration(minutes: 1));
+    expect(tester.takeException(), isNull);
+    expect(container.read(chatStateProvider), ChatState.isNotConnected);
+  });
+
   testWidgets('shows the state of the connection as it changes', (
     tester,
   ) async {

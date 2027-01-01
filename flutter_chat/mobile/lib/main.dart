@@ -14,9 +14,11 @@ class ChatStateNotifier extends Notifier<ChatState> {
   void set(ChatState chatState) => state = chatState;
 }
 
-final chatStateProvider = NotifierProvider<ChatStateNotifier, ChatState>(
-  ChatStateNotifier.new,
-);
+/// Disposed of once no widget watches it, so a new chat starts unconnected.
+final chatStateProvider =
+    NotifierProvider.autoDispose<ChatStateNotifier, ChatState>(
+      ChatStateNotifier.new,
+    );
 
 void main() {
   // Riverpod's providers, as `chatStateProvider`, live in a ProviderScope.

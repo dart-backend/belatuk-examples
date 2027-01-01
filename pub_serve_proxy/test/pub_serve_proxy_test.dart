@@ -92,7 +92,7 @@ void main() {
     test('the query of a request is sent too', () async {
       var response = await http.get(url.resolve('/main.js?a=b'));
       expect(response.body, 'dev GET /main.js?a=b');
-    }, skip: '`angel3_proxy` 10.1.1 leaves out the query.');
+    });
 
     test('its 404 is that of the development server', () async {
       var response = await http.get(url.resolve('/missing'));
@@ -112,7 +112,7 @@ void main() {
     test('a development server that is not running is an error', () async {
       await devServer.close(force: true);
       var response = await http.get(url.resolve('/main.js'));
-      expect(response.statusCode, greaterThanOrEqualTo(500));
+      expect(response.statusCode, 502);
     });
   });
 

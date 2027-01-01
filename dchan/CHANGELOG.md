@@ -27,6 +27,7 @@
 * **Posts:** HTML in a post is shown as text, and the links of its Markdown are sanitized, so a post can no longer run scripts in the browsers of its readers
 * **Uploads:** Only known image, audio and video files keep their extension and are shown in a post. Any other file, such as an HTML page or an SVG image, is saved as `.bin` and can only be downloaded, so it cannot run scripts on the board. Those uploaded before are downloaded too, rather than opened
 * **Uploads:** A post can have 100 MB of files, where it was 10 MB
+* **Users:** The page of a user whose hash has a NUL character (`%00`) is a 404, where it was a 500
 * **Posts:** A post is only saved if all of its files are, where one that failed left the post without them
 * **Posts:** A form that is refused keeps its text, and the post it replies to, where the reply could become a new thread
 * **Posts:** A reply to a comment is added to its thread, where it was not shown anywhere, and a reply to a post that does not exist is a 400

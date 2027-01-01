@@ -9,11 +9,11 @@ resolution: workspace
 dependencies:
   angel3_graphql: ^10.1.0
   angel3_configuration: ^10.2.0
-  angel3_framework: ^10.6.0
+  angel3_framework: ^10.7.0
   angel3_jael: ^10.1.0
   angel3_production: ^10.3.0
   angel3_serialize: ^10.1.0
-  angel3_static: ^10.1.1
+  angel3_static: ^10.1.2
   angel3_hot: ^10.1.1
   graphql_server2: ^9.1.0
   graphql_schema2: ^9.0.0
